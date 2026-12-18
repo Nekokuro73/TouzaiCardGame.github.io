@@ -4,53 +4,90 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hensen Universe - Touzai Server Pack</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="flashOverlay" class="flash-overlay"></div>
 
+  <!-- Top-Right Corner Account Badge -->
+  <div id="accountCorner" class="account-corner">
+    <div id="guestBadge" class="account-badge guest" title="Click to Log In or Create Account">
+      <div class="badge-row">
+        <span class="status-dot guest"></span>
+        <strong>Guest</strong>
+      </div>
+      <div class="guest-warning">⚠ Progress not saved</div>
+    </div>
+
+    <div id="userBadge" class="account-badge logged-in hidden">
+      <div class="badge-row">
+        <span class="status-dot online"></span>
+        <strong id="cornerUsername">Player</strong>
+      </div>
+      <button id="logoutBtn" class="mini-btn">Sign out</button>
+    </div>
+  </div>
+
+  <!-- Login / Signup Modal -->
+  <div id="authModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <button id="closeAuthModal" class="modal-close" aria-label="Close">×</button>
+      <h2>Account</h2>
+      <p class="modal-sub">Log in or create an account to save your cards across devices.</p>
+
+      <input type="text" id="usernameInput" placeholder="Username" autocomplete="username" />
+      <input type="text" id="passwordInput" placeholder="Password" autocomplete="off" />
+
+      <div class="modal-actions">
+        <button id="loginBtn" class="primary">Log In</button>
+        <button id="signupBtn" class="secondary">Create Account</button>
+      </div>
+
+      <p id="authMessage" class="auth-message"></p>
+    </div>
+  </div>
+
+  <!-- One-by-One Card Reveal Overlay -->
+  <div id="revealOverlay" class="reveal-overlay hidden">
+    <div class="reveal-content">
+      <p id="revealCounter" class="reveal-counter">Card 1 / 3</p>
+      <div id="revealCardSlot" class="reveal-card-slot"></div>
+      <p id="revealHint" class="reveal-hint">Click to reveal next card</p>
+    </div>
+  </div>
+
   <header>
     <h1>Hensen Universe</h1>
     <p>Touzai Server Pack Opener</p>
 
-    <div class="auth-bar">
-      <div id="authForm">
-        <input type="text" id="usernameInput" placeholder="Username" autocomplete="username" />
-        <input type="password" id="passwordInput" placeholder="Password (6+ chars)" autocomplete="current-password" />
-        <button id="loginBtn" class="secondary">Log In</button>
-        <button id="signupBtn" class="secondary">Create Account</button>
-      </div>
-      <div id="authLoggedIn" class="hidden">
-        <span id="userStatus"></span>
-        <button id="logoutBtn" class="secondary">Sign out</button>
-      </div>
-      <p id="authMessage" style="font-size:13px; margin:8px 0 0; min-height:18px;"></p>
-    </div>
+    <!-- Navigation Menu -->
+    <nav class="main-nav">
+      <button id="navPackBtn" class="nav-btn active">Pack Opener</button>
+      <button id="navBinderBtn" class="nav-btn">
+        Binder (<span id="ownedCount">0</span>/<span id="totalCount">0</span>)
+      </button>
+    </nav>
   </header>
 
   <main>
-    <section class="pack-section">
+    <!-- Pack View -->
+    <section id="packView" class="view-section">
       <div class="pack-stage">
         <div class="pack-wrapper" id="packWrapper" title="Click to rip open!">
-          <!-- CHANGE assets/pack.jpg to match your EXACT filename and extension in assets/ -->
           <img src="assets/hensenpack.jpeg" class="pack-slice pack-top" alt="Touzai Server Pack Top" />
           <img src="assets/hensenpack.jpeg" class="pack-slice pack-bottom" alt="Touzai Server Pack Bottom" />
         </div>
       </div>
 
       <div class="controls">
-        <button id="openBtn">Open Pack (3 Cards)</button>
-        <button id="resetBtn" class="secondary">Reset Collection</button>
+        <button id="openBtn" class="primary">Open Pack (3 Cards)</button>
       </div>
     </section>
 
-    <section id="pullSection" class="hidden">
-      <h2>You Pulled:</h2>
-      <div id="pullResults" class="card-grid"></div>
-    </section>
-
-    <section class="binder-section">
-      <h2>Your Binder (<span id="ownedCount">0</span>/<span id="totalCount">0</span>)</h2>
+    <!-- Separate Binder View -->
+    <section id="binderView" class="view-section hidden">
+      <h2>Your Binder</h2>
       <div id="binderGrid" class="card-grid"></div>
     </section>
   </main>
