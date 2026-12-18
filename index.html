@@ -15,11 +15,18 @@
 
     <!-- NEW: Login bar -->
     <div class="auth-bar">
-      <span id="userStatus">Guest mode (local save only)</span>
-      <button id="loginBtn" class="secondary">Sign in with Google</button>
-      <button id="logoutBtn" class="secondary hidden">Sign out</button>
+      <div id="authForm">
+        <input type="text" id="usernameInput" placeholder="Username" autocomplete="username" />
+        <input type="password" id="passwordInput" placeholder="Password (6+ chars)" autocomplete="current-password" />
+        <button id="loginBtn" class="secondary">Log In</button>
+        <button id="signupBtn" class="secondary">Create Account</button>
+      </div>
+      <div id="authLoggedIn" class="hidden">
+        <span id="userStatus"></span>
+        <button id="logoutBtn" class="secondary">Sign out</button>
+      </div>
+      <p id="authError" style="color:#ff7b72; font-size:13px; margin:6px 0 0;"></p>
     </div>
-  </header>
 
   <main>
     <!-- Pack Section -->
