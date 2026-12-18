@@ -10,9 +10,15 @@
   <div id="flashOverlay" class="flash-overlay"></div>
 
   <header>
-    <!-- deploy -->
     <h1>Hensen Universe</h1>
     <p>Touzai Server Pack Opener</p>
+
+    <!-- NEW: Login bar -->
+    <div class="auth-bar">
+      <span id="userStatus">Guest mode (local save only)</span>
+      <button id="loginBtn" class="secondary">Sign in with Google</button>
+      <button id="logoutBtn" class="secondary hidden">Sign out</button>
+    </div>
   </header>
 
   <main>
@@ -21,8 +27,8 @@
       <div class="pack-stage">
         <div class="pack-wrapper" id="packWrapper" title="Click to rip open!">
           <!-- Replace assets/pack.jpg with your exact image filename -->
-          <img src="assets/hensenpack.jpeg" class="pack-slice pack-top" alt="Touzai Server Pack Top" />
-          <img src="assets/hensenpack.jpeg" class="pack-slice pack-bottom" alt="Touzai Server Pack Bottom" />
+          <img src="assets/pack.jpg" class="pack-slice pack-top" alt="Touzai Server Pack Top" />
+          <img src="assets/pack.jpg" class="pack-slice pack-bottom" alt="Touzai Server Pack Bottom" />
         </div>
       </div>
 
@@ -45,6 +51,7 @@
     </section>
   </main>
 
-  <script src="script.js"></script>
+  <!-- UPDATED: Added type="module" so Firebase imports work -->
+  <script type="module" src="script.js"></script>
 </body>
 </html>
