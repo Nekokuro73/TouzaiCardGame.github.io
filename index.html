@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hensen Universe - Touzai Server Pack</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="flashOverlay" class="flash-overlay"></div>
+
+  <header>
+    <h1>Hensen Universe</h1>
+    <p>Touzai Server Pack Opener</p>
+  </header>
+
+  <main>
+    <!-- Pack Section -->
+    <section class="pack-section">
+      <div class="pack-stage">
+        <div class="pack-wrapper" id="packWrapper" title="Click to rip open!">
+          <!-- Replace assets/pack.jpg with your exact image filename -->
+          <img src="assets/hensenpack.jpeg" class="pack-slice pack-top" alt="Touzai Server Pack Top" />
+          <img src="assets/hensenpack.jpeg" class="pack-slice pack-bottom" alt="Touzai Server Pack Bottom" />
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="openBtn">Open Pack (3 Cards)</button>
+        <button id="resetBtn" class="secondary">Reset Collection</button>
+      </div>
+    </section>
+
+    <!-- Pulled Cards Section -->
+    <section id="pullSection" class="hidden">
+      <h2>You Pulled:</h2>
+      <div id="pullResults" class="card-grid"></div>
+    </section>
+
+    <!-- Binder / Collection Section -->
+    <section class="binder-section">
+      <h2>Your Binder (<span id="ownedCount">0</span>/<span id="totalCount">0</span>)</h2>
+      <div id="binderGrid" class="card-grid"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

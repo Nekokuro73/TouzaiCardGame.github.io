@@ -1,0 +1,246 @@
+* {
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: #0e1117;
+  color: #f0f6fc;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+  overflow-x: hidden;
+}
+
+header h1 {
+  margin-bottom: 4px;
+}
+
+header p {
+  margin-top: 0;
+  color: #8b949e;
+}
+
+/* Fullscreen flash on rip */
+.flash-overlay {
+  position: fixed;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.flash-overlay.flash {
+  animation: flashBang 0.45s ease-out forwards;
+}
+
+@keyframes flashBang {
+  0% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+/* Pack Stage & Zigzag Rip */
+.pack-section {
+  margin: 24px 0 32px;
+}
+
+.pack-stage {
+  height: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pack-wrapper {
+  position: relative;
+  width: 220px;
+  height: 320px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.pack-wrapper:hover:not(.ripping):not(.shaking) {
+  transform: scale(1.04);
+}
+
+.pack-slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+}
+
+/* Zigzag tear line at ~18% down the pack */
+.pack-top {
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% 18%,
+    90% 21%, 80% 16%, 70% 21%, 60% 16%,
+    50% 21%, 40% 16%, 30% 21%, 20% 16%,
+    10% 21%, 0% 18%
+  );
+  transform-origin: left center;
+  z-index: 2;
+}
+
+.pack-bottom {
+  clip-path: polygon(
+    0% 18%, 10% 21%, 20% 16%, 30% 21%,
+    40% 16%, 50% 21%, 60% 16%, 70% 21%,
+    80% 16%, 90% 21%, 100% 18%,
+    100% 100%, 0% 100%
+  );
+  z-index: 1;
+}
+
+/* Shake before tearing */
+.pack-wrapper.shaking {
+  animation: packShake 0.4s ease-in-out;
+}
+
+@keyframes packShake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-4deg) scale(1.03); }
+  40% { transform: rotate(4deg) scale(1.05); }
+  60% { transform: rotate(-3deg) scale(1.05); }
+  80% { transform: rotate(3deg) scale(1.06); }
+}
+
+/* Active tear animation */
+.pack-wrapper.ripping .pack-top {
+  transform: translate(90px, -110px) rotate(32deg);
+  opacity: 0;
+}
+
+.pack-wrapper.ripping .pack-bottom {
+  transform: translateY(36px) scale(0.92);
+  opacity: 0;
+}
+
+/* Buttons */
+.controls {
+  margin-top: 8px;
+}
+
+button {
+  margin: 8px 6px 0;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  background-color: #238636;
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  background-color: #2ea043;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background-color: #30363d;
+  font-weight: normal;
+  font-size: 14px;
+  padding: 10px 16px;
+}
+
+.hidden {
+  display: none;
+}
+
+/* Cards */
+.card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.card {
+  width: 155px;
+  background: #161b22;
+  border: 3px solid #30363d;
+  border-radius: 10px;
+  padding: 10px;
+  position: relative;
+}
+
+/* Pop-in reveal animation for newly pulled cards */
+.card.reveal {
+  opacity: 0;
+  transform: translateY(20px) scale(0.9);
+  animation: cardPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardPopIn {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.card img {
+  width: 100%;
+  height: 155px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #0d1117;
+}
+
+.card-name {
+  font-weight: bold;
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+
+.card-rarity {
+  font-size: 12px;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+/* Rarity Borders */
+.rarity-common { border-color: #8b949e; }
+.rarity-common .card-rarity { color: #8b949e; }
+
+.rarity-rare {
+  border-color: #58a6ff;
+  box-shadow: 0 0 10px rgba(88, 166, 255, 0.35);
+}
+.rarity-rare .card-rarity { color: #58a6ff; }
+
+.rarity-ssr {
+  border-color: #f2cc60;
+  box-shadow: 0 0 16px rgba(242, 204, 96, 0.65);
+}
+.rarity-ssr .card-rarity { color: #f2cc60; }
+
+/* Locked / Unowned Card in Binder */
+.card.locked {
+  opacity: 0.45;
+  filter: grayscale(100%);
+}
+
+.count-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #238636;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-radius: 999px;
+}

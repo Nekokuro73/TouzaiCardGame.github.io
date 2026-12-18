@@ -1,0 +1,5 @@
+[
+  { "id": "c001", "name": "a", "rarity": "common", "img": "assets/c001.jpeg" },
+  { "id": "c002", "name": "b", "rarity": "common", "img": "assets/c002.jpeg" },
+  { "id": "c003", "name": "c", "rarity": "common", "img": "assets/c003.jpeg" }
+]
