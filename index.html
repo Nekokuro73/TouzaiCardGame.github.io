@@ -13,7 +13,6 @@
     <h1>Hensen Universe</h1>
     <p>Touzai Server Pack Opener</p>
 
-    <!-- NEW: Login bar -->
     <div class="auth-bar">
       <div id="authForm">
         <input type="text" id="usernameInput" placeholder="Username" autocomplete="username" />
@@ -25,15 +24,15 @@
         <span id="userStatus"></span>
         <button id="logoutBtn" class="secondary">Sign out</button>
       </div>
-      <p id="authError" style="color:#ff7b72; font-size:13px; margin:6px 0 0;"></p>
+      <p id="authMessage" style="font-size:13px; margin:8px 0 0; min-height:18px;"></p>
     </div>
-</header>
+  </header>
+
   <main>
-    <!-- Pack Section -->
     <section class="pack-section">
       <div class="pack-stage">
         <div class="pack-wrapper" id="packWrapper" title="Click to rip open!">
-          <!-- Replace assets/pack.jpg with your exact image filename -->
+          <!-- CHANGE assets/pack.jpg to match your EXACT filename and extension in assets/ -->
           <img src="assets/pack.jpg" class="pack-slice pack-top" alt="Touzai Server Pack Top" />
           <img src="assets/pack.jpg" class="pack-slice pack-bottom" alt="Touzai Server Pack Bottom" />
         </div>
@@ -45,20 +44,17 @@
       </div>
     </section>
 
-    <!-- Pulled Cards Section -->
     <section id="pullSection" class="hidden">
       <h2>You Pulled:</h2>
       <div id="pullResults" class="card-grid"></div>
     </section>
 
-    <!-- Binder / Collection Section -->
     <section class="binder-section">
       <h2>Your Binder (<span id="ownedCount">0</span>/<span id="totalCount">0</span>)</h2>
       <div id="binderGrid" class="card-grid"></div>
     </section>
   </main>
 
-  <!-- UPDATED: Added type="module" so Firebase imports work -->
   <script type="module" src="script.js"></script>
 </body>
 </html>
