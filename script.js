@@ -15,12 +15,12 @@ import {
 
 // 1. PASTE YOUR firebaseConfig FROM FIREBASE CONSOLE HERE:
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.firebasestorage.app",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID",
+  apiKey: "AIzaSyA_U7EmN2pId7jGs7AJIz7g4VVN4Q0rrtw",
+  authDomain: "touzaicardgame.firebaseapp.com",
+  projectId: "touzaicardgame",
+  storageBucket: "touzaicardgame.firebasestorage.app",
+  messagingSenderId: "706109824847",
+  appId: "1:706109824847:web:404a1438141052f02f6f3a"
 };
 
 const app = initializeApp(firebaseConfig);
