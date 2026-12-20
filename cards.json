@@ -1,5 +1,32 @@
 [
-  { "id": "c001", "name": "a", "rarity": "common", "img": "assets/c001.jpeg" },
-  { "id": "c002", "name": "b", "rarity": "common", "img": "assets/c002.jpeg" },
-  { "id": "c003", "name": "c", "rarity": "common", "img": "assets/c003.jpeg" }
+  { "id": "c0",  "name": "Secret Plan",    "rarity": "common",    "img": "assets/c0.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c1",  "name": "Hand Signs",     "rarity": "common",    "img": "assets/c1.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c2",  "name": "Lock In",        "rarity": "common",    "img": "assets/c2.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c3",  "name": "Side eye",       "rarity": "common",    "img": "assets/c3.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c4",  "name": "Sushi Chefs",    "rarity": "common",    "img": "assets/c4.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c5",  "name": "144p Ahh",    "rarity": "common",    "img": "assets/c5.jpeg",  "pack": ["touzai", "event"] },
+
+  { "id": "c6",  "name": "CowHen",     "rarity": "rare",      "img": "assets/c6.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c7",  "name": "Alban Smile",      "rarity": "rare",      "img": "assets/c7.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c8",  "name": "Ryuu Smile",      "rarity": "rare",      "img": "assets/c8.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c9",  "name": "Andy",           "rarity": "rare",      "img": "assets/c9.jpeg",  "pack": ["touzai", "event"] },
+  { "id": "c10", "name": "Ryuu Goon",      "rarity": "rare",      "img": "assets/c10.jpeg", "pack": ["touzai", "event"] },
+
+  { "id": "c11", "name": "Cookie Muncher",              "rarity": "epic",      "img": "assets/c11.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c12", "name": "Poony",              "rarity": "epic",      "img": "assets/c12.jpeg", "pack": ["touzai", "event"] },
+
+  { "id": "c13", "name": "Allisonvert",    "rarity": "legendary", "img": "assets/c13.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c14", "name": "Roblox Gooner",  "rarity": "legendary", "img": "assets/c14.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c15", "name": "Vince",          "rarity": "legendary", "img": "assets/c15.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c16", "name": "Ito party",      "rarity": "legendary", "img": "assets/c16.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c17", "name": "Shiga Trip",     "rarity": "legendary", "img": "assets/c17.jpeg", "pack": ["touzai", "event"] },
+
+  { "id": "c18", "name": "Gooner",        "rarity": "mythical",  "img": "assets/c18.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c24", "name": "Fumo Party",     "rarity": "mythical",  "img": "assets/c24.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c25", "name": "Alban Multy",    "rarity": "mythical",  "img": "assets/c25.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c26", "name": "SadHen",         "rarity": "mythical",  "img": "assets/c26.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c27", "name": "Racist Touzai 1","rarity": "mythical",  "img": "assets/c27.jpeg", "pack": ["touzai", "event"] },
+  { "id": "c28", "name": "Racist Touzai 2","rarity": "mythical",  "img": "assets/c28.jpeg", "pack": ["touzai", "event"] },
+
+  { "id": "c30", "name": "Buff andy",      "rarity": "secret",    "img": "assets/c30.jpeg", "pack": ["touzai", "event"] }
 ]
