@@ -3,12 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hensen Universe - Touzai Server Pack</title>
+  <title>Touzai Card Collection</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="flashOverlay" class="flash-overlay"></div>
+
+  <!-- Top-Left Corner Settings Button -->
+   <!-- Note dont mess with the script.js i want to kms -->
+  <div class="settings-corner">
+    <button id="settingsBtn" class="corner-btn" title="Settings & Promo Codes">
+      ⚙️ <span>Settings</span>
+    </button>
+  </div>
 
   <!-- Top-Right Corner Account Badge -->
   <div id="accountCorner" class="account-corner">
@@ -25,7 +33,95 @@
         <span class="status-dot online"></span>
         <strong id="cornerUsername">Player</strong>
       </div>
-      <button id="logoutBtn" class="mini-btn">Sign out</button>
+      <button id="logoutBtn" class="mini-btn" type="button">Sign out</button>
+    </div>
+  </div>
+
+  <!-- Card Inspect Modal (Binder) -->
+  <div id="cardInspectModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box inspect-modal-box">
+      <button id="closeInspectModal" class="modal-close" aria-label="Close">&times;</button>
+      <div id="inspectCardSlot" class="inspect-card-slot"></div>
+      <p id="inspectMeta" class="inspect-meta"></p>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Fast Opening + Promo Codes) -->
+  <div id="settingsModal" class="modal-overlay hidden">
+    <div class="modal-box settings-modal-box">
+      <button id="closeSettingsModal" class="modal-close" aria-label="Close">×</button>
+      <h2>Settings</h2>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Fast Opening</div>
+
+        <div class="setting-row">
+          <div class="setting-text">
+            <span class="setting-name">Skip Pack Rip Animation</span>
+            <span class="setting-desc">Open packs instantly without shaking</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="skipPackAnimToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-text">
+            <span class="setting-name">Skip Already Obtained</span>
+            <span class="setting-desc">No reveal animation for duplicates</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="skipOwnedToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Skip Rarity Animations</div>
+
+        <div class="setting-row">
+          <div class="setting-text"><span class="setting-name tier-common">Common</span></div>
+          <label class="switch">
+            <input type="checkbox" id="skipCommonToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-text"><span class="setting-name tier-rare">Rare</span></div>
+          <label class="switch">
+            <input type="checkbox" id="skipRareToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-text"><span class="setting-name tier-epic">Epic</span></div>
+          <label class="switch">
+            <input type="checkbox" id="skipEpicToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-text"><span class="setting-name tier-legendary">Legendary</span></div>
+          <label class="switch">
+            <input type="checkbox" id="skipLegendaryToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Redeem Code</div>
+        <div class="redeem-box">
+          <input type="text" id="codeInput" autocomplete="off" />
+          <button id="redeemBtn" class="primary" type="button">Redeem</button>
+        </div>
+        <p id="codeMessage" class="code-message"></p>
+      </div>
     </div>
   </div>
 
@@ -37,14 +133,24 @@
       <p class="modal-sub">Log in or create an account to save your cards across devices.</p>
 
       <input type="text" id="usernameInput" placeholder="Username" autocomplete="username" />
-      <input type="text" id="passwordInput" placeholder="Password" autocomplete="off" />
+      <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" />
 
       <div class="modal-actions">
-        <button id="loginBtn" class="primary">Log In</button>
-        <button id="signupBtn" class="secondary">Create Account</button>
+        <button id="loginBtn" class="primary" type="button">Log In</button>
+        <button id="signupBtn" class="secondary" type="button">Create Account</button>
       </div>
 
       <p id="authMessage" class="auth-message"></p>
+    </div>
+  </div>
+
+  <!-- Pack Odds & Obtainable Cards Modal -->
+  <div id="oddsModal" class="modal-overlay hidden">
+    <div class="modal-box odds-modal-box">
+      <button id="closeOddsModal" class="modal-close" aria-label="Close">×</button>
+      <h2>Pack Drop Rates</h2>
+      <p class="modal-sub">Exact odds per card and obtainable cards in this pack.</p>
+      <div id="oddsContent"></div>
     </div>
   </div>
 
@@ -52,40 +158,106 @@
   <div id="revealOverlay" class="reveal-overlay hidden">
     <div class="reveal-content">
       <p id="revealCounter" class="reveal-counter">Card 1 / 3</p>
+      <div id="revealBanner" class="reveal-banner hidden"></div>
       <div id="revealCardSlot" class="reveal-card-slot"></div>
       <p id="revealHint" class="reveal-hint">Click to reveal next card</p>
+      <div class="reveal-actions">
+        <button id="revealSkipBtn" class="reveal-skip-btn" type="button">Skip</button>
+        <button id="revealAgainBtn" class="reveal-again-btn hidden" type="button">Open Another Pack</button>
+      </div>
     </div>
   </div>
 
-  <header>
-    <h1>Hensen Universe</h1>
-    <p>Touzai Server Pack Opener</p>
+  <!-- Batch / Summary Results Overlay -->
+<div id="batchOverlay" class="batch-overlay hidden">
+  <div class="batch-box">
+    <div class="batch-header">
+      <div>
+        <h2 id="batchTitle">Pack Results</h2>
+        <p id="batchSummary" class="modal-sub">Cards pulled</p>
+      </div>
+      <div class="batch-actions">
+        <button id="batchAgainBtn" class="batch-again-btn hidden" type="button">Open Another Pack</button>
+        <button id="closeBatchBtn" class="primary" type="button">Done</button>
+      </div>
+    </div>
+    <div id="batchGrid" class="batch-grid"></div>
+  </div>
+</div>
 
-    <!-- Navigation Menu -->
+  <header>
+    <h1>Touzai Memories</h1>
+
     <nav class="main-nav">
-      <button id="navPackBtn" class="nav-btn active">Pack Opener</button>
-      <button id="navBinderBtn" class="nav-btn">
+      <button id="navPackBtn" class="nav-btn active" type="button">Pack Opener</button>
+      <button id="navBinderBtn" class="nav-btn" type="button">
         Binder (<span id="ownedCount">0</span>/<span id="totalCount">0</span>)
       </button>
+      <button id="navLuckBtn" class="nav-btn" type="button">Luck Tracker</button>
     </nav>
   </header>
 
   <main>
-    <!-- Pack View -->
     <section id="packView" class="view-section">
+      <div id="packSelector" class="pack-selector"></div>
+
+      <div class="pack-status-bar">
+        <span class="pack-count-pill">Packs: <strong id="packCountEl">200</strong></span>
+        <span id="packTimerEl" class="pack-timer">FULL</span>
+      </div>
+
       <div class="pack-stage">
         <div class="pack-wrapper" id="packWrapper" title="Click to rip open!">
-          <img src="assets/hensenpack.jpeg" class="pack-slice pack-top" alt="Touzai Server Pack Top" />
-          <img src="assets/hensenpack.jpeg" class="pack-slice pack-bottom" alt="Touzai Server Pack Bottom" />
+          <img src="assets/hensenpack.jpeg" class="pack-slice pack-top" alt="Pack Top" />
+          <img src="assets/hensenpack.jpeg" class="pack-slice pack-bottom" alt="Pack Bottom" />
         </div>
       </div>
 
       <div class="controls">
-        <button id="openBtn" class="primary">Open Pack (3 Cards)</button>
+        <button id="openBtn" class="primary" type="button">Open Pack (3 Cards)</button>
+        <button id="open10Btn" class="batch-btn hidden" type="button">Open 10 Packs</button>
+        <button id="oddsBtn" class="secondary" type="button">Drop Rates</button>
       </div>
     </section>
 
-    <!-- Separate Binder View -->
+    <section id="luckView" class="view-section hidden">
+      <h2>Luck Tracker</h2>
+      <p class="modal-sub">Total pulls: <strong id="luckTotalPulls">0</strong> cards</p>
+
+      <div class="luck-layout">
+        <div class="luck-wheel-wrap">
+          <div id="luckWheel" class="luck-wheel">
+            <div class="luck-wheel-hole">
+              <span id="luckScoreLabel">Luck Score</span>
+              <strong id="luckScoreValue">—</strong>
+            </div>
+          </div>
+          <div class="luck-side">
+        <div class="luck-thermometer" aria-label="Luck Thermometer">
+          <div class="luck-thermo-header">
+            <span>Luck Thermometer</span>
+            <strong id="luckThermoValue">—</strong>
+          </div>
+          <div class="luck-thermo-track">
+            <div id="luckThermoFill" class="luck-thermo-fill" style="width: 0%;"></div>
+            <div id="luckThermoMarker" class="luck-thermo-marker" style="left: 0%;"></div>
+          </div>
+          <div class="luck-thermo-scale">
+            <span>Bonnie</span>
+            <span>Poor</span>
+            <span>Middle</span>
+            <span>High</span>
+            <span>Epstein</span>
+          </div>
+        </div>
+
+        <div id="luckStats" class="luck-stats"></div>
+      </div>
+        </div>
+        <div id="luckStats" class="luck-stats"></div>
+      </div>
+    </section>
+
     <section id="binderView" class="view-section hidden">
       <h2>Your Binder</h2>
       <div id="binderGrid" class="card-grid"></div>
