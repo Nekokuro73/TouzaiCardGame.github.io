@@ -53,7 +53,7 @@
   { "id": "r22", "name": "",                "rarity": "rare",      "img": "assets/r/r22.webp", "pack": ["touzai"], "tags": ["alban"] },
   { "id": "r23", "name": "",                "rarity": "rare",      "img": "assets/r/r23.webp", "pack": ["touzai"], "tags": ["andy"] },
 
-  { "id": "e0",  "name": "",                "rarity": "epic",      "img": "assets/c/e0.webp",  "pack": ["touzai"], "tags": ["alex"] },
+  { "id": "e0",  "name": "",                "rarity": "epic",      "img": "assets/e/e0.webp",  "pack": ["touzai"], "tags": ["alex"] },
   { "id": "e1",  "name": "",                "rarity": "epic",      "img": "assets/e/e1.webp",  "pack": ["touzai"], "tags": ["poon"] },
   { "id": "e2",  "name": "",                "rarity": "epic",      "img": "assets/e/e2.webp",  "pack": ["touzai"], "tags": ["ryuu"] },
   { "id": "e3",  "name": "",                "rarity": "epic",      "img": "assets/e/e3.webp",  "pack": ["touzai"], "tags": ["hensen"] },
