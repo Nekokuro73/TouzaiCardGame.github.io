@@ -157,8 +157,8 @@ const codeMessage = document.getElementById("codeMessage");
 let devMenuUnlocked = false; // Never saved to localStorage or Firestore
 
 const devMenuSection = document.getElementById("devMenuSection");
-const devAdd100PacksBtn = document.getElementById("devAdd10PacksBtn");
-const devAdd1000PacksBtn = document.getElementById("devAdd100PacksBtn");
+const devAdd100PacksBtn = document.getElementById("devAdd100PacksBtn");
+const devAdd1000PacksBtn = document.getElementById("devAdd1000PacksBtn");
 const devUnlockAllBtn = document.getElementById("devUnlockAllBtn");
 const devRemoveAllBtn = document.getElementById("devRemoveAllBtn");
 const devLockBtn = document.getElementById("devLockBtn");
