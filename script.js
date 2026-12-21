@@ -11,7 +11,13 @@ import {
   doc,
   getDoc,
   setDoc,
+  collection as fsCollection,
+  query,
+  orderBy,
+  limit,
+  getDocs,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
 
 const firebaseConfig = {
   apiKey: "AIzaSyA_U7EmN2pId7jGs7AJIz7g4VVN4Q0rrtw",
@@ -66,16 +72,45 @@ const PACKS = [
   {
     id: "touzai",
     name: "Touzai Server Pack",
-    img: "assets/hensenpack.jpeg",
+    img: "assets/cardpack/touzaipack.webp",
     cardsPerPack: 3,
     rates: RARITY_RATES,
   },
   {
-    id: "event",
-    name: "Special Event Pack",
-    img: "assets/hensenpack.jpeg",
+    id: "andy",
+    name: "Andy Booster Pack",
+    img: "assets/cardpack/andypack.webp",
     cardsPerPack: 3,
-    rates: RARITY_RATES2,
+    rates: RARITY_RATES,
+    focusTag: "andy",
+  focusMultiplier: 4,
+  },
+  {
+    id: "hensen",
+    name: "Hensen Booster Pack",
+    img: "assets/cardpack/hensenpack.webp",
+    cardsPerPack: 3,
+    rates: RARITY_RATES,
+    focusTag: "hensen",
+  focusMultiplier: 4,
+  },
+  {
+    id: "alban",
+    name: "Alban Booster Pack",
+    img: "assets/cardpack/albanpack.webp",
+    cardsPerPack: 3,
+    rates: RARITY_RATES,
+    focusTag: "alban",
+  focusMultiplier: 4,
+  },
+  {
+    id: "pet",
+    name: "Touzai Pet Pack",
+    img: "assets/cardpack/petpack.webp",
+    cardsPerPack: 3,
+    rates: RARITY_RATES,
+    focusTag: "pet",
+  focusMultiplier: 4,
   },
 ];
 
@@ -119,7 +154,16 @@ const skipLegendaryToggle = document.getElementById("skipLegendaryToggle");
 const codeInput = document.getElementById("codeInput");
 const redeemBtn = document.getElementById("redeemBtn");
 const codeMessage = document.getElementById("codeMessage");
+let devMenuUnlocked = false; // Never saved to localStorage or Firestore
 
+const devMenuSection = document.getElementById("devMenuSection");
+const devAdd100PacksBtn = document.getElementById("devAdd10PacksBtn");
+const devAdd1000PacksBtn = document.getElementById("devAdd100PacksBtn");
+const devUnlockAllBtn = document.getElementById("devUnlockAllBtn");
+const devRemoveAllBtn = document.getElementById("devRemoveAllBtn");
+const devLockBtn = document.getElementById("devLockBtn");
+
+// turbo shit code ahh
 const packCountEl = document.getElementById("packCountEl");
 const packTimerEl = document.getElementById("packTimerEl");
 const packSubtitle = document.getElementById("packSubtitle");
@@ -171,6 +215,9 @@ const revealCardSlot = document.getElementById("revealCardSlot");
 const revealHint = document.getElementById("revealHint");
 const revealSkipBtn = document.getElementById("revealSkipBtn");
 const revealAgainBtn = document.getElementById("revealAgainBtn");
+const navLeaderboardBtn = document.getElementById("navLeaderboardBtn");
+const leaderboardView = document.getElementById("leaderboardView");
+const leaderboardList = document.getElementById("leaderboardList");
 
 const batchOverlay = document.getElementById("batchOverlay");
 const batchTitle = document.getElementById("batchTitle");
@@ -429,12 +476,16 @@ function startPackTimerLoop() {
 }
 
 async function saveState() {
-  const payload = {
-    collection,
-    packCount,
-    lastPackTime,
-    redeemedCodes,
-  };
+  const { totalPulls, luckPct } = computeLuckStats();
+const payload = {
+  collection,
+  packCount,
+  lastPackTime,
+  redeemedCodes,
+  username: currentUser ? currentUser.email.replace("@touzai.app", "") : "",
+  luckScore: luckPct,
+  totalPulls,
+};
 
   if (currentUser) {
     try {
@@ -453,6 +504,15 @@ async function saveState() {
 function redeemPromoCode() {
   const code = codeInput.value.trim().toUpperCase();
   if (!code) return showCodeMessage("Please enter a code.", "error");
+
+  const a = "TEST"; // Change this to whatever code you want
+  if (code === a) {
+    devMenuUnlocked = true;
+    if (devMenuSection) devMenuSection.classList.remove("hidden");
+    codeInput.value = "";
+    return;
+  }
+
   const reward = PROMO_CODES[code];
   if (!reward) return showCodeMessage("Invalid code.", "error");
   if (redeemedCodes.includes(code)) return showCodeMessage("You already redeemed this code.", "error");
@@ -476,33 +536,46 @@ function showView(view) {
   const isPack = view === "pack";
   const isBinder = view === "binder";
   const isLuck = view === "luck";
+  const isLb = view === "leaderboard";
 
   packView?.classList.toggle("hidden", !isPack);
   binderView?.classList.toggle("hidden", !isBinder);
   luckView?.classList.toggle("hidden", !isLuck);
+  leaderboardView?.classList.toggle("hidden", !isLb);
 
   navPackBtn?.classList.toggle("active", isPack);
   navBinderBtn?.classList.toggle("active", isBinder);
   navLuckBtn?.classList.toggle("active", isLuck);
+  navLeaderboardBtn?.classList.toggle("active", isLb);
 
   if (isLuck) renderLuckTracker();
+  if (isLb) renderLeaderboard();
 }
 
 navPackBtn.addEventListener("click", () => showView("pack"));
 navBinderBtn.addEventListener("click", () => showView("binder"));
 navLuckBtn?.addEventListener("click", () => showView("luck"));
+navLeaderboardBtn?.addEventListener("click", () => showView("leaderboard"));
 
 // --- Pack Selector & Odds ---
 function getCurrentPack() {
   return PACKS.find((p) => p.id === currentPackId) || PACKS[0];
 }
 
-function getPackCards(pack) {
-  return allCards.filter((card) => {
-    if (!card.pack || card.pack === "all") return true;
-    if (Array.isArray(card.pack)) return card.pack.includes(pack.id);
-    return card.pack === pack.id;
-  });
+function getPackCards() {
+  return allCards;
+}
+function isCardBoosted(card, pack) {
+  const focusTag = pack?.focusTag ? String(pack.focusTag).toLowerCase() : "";
+  const hasTagMatch =
+    focusTag &&
+    Array.isArray(card.tags) &&
+    card.tags.some((t) => String(t).toLowerCase() === focusTag);
+
+  const hasIdMatch =
+    Array.isArray(pack?.focusIds) && pack.focusIds.includes(card.id);
+
+  return Boolean(hasTagMatch || hasIdMatch);
 }
 
 function renderPackSelector() {
@@ -537,7 +610,17 @@ function renderOddsModal() {
   const pack = getCurrentPack();
   const packCards = getPackCards(pack);
   const totalWeight = pack.rates.reduce((sum, tier) => sum + tier.weight, 0);
-  oddsContent.innerHTML = `<p class="modal-sub" style="margin-bottom:12px;">Showing odds for: <strong>${pack.name}</strong></p>`;
+
+  const hasRateUp = Boolean(pack.focusTag && pack.focusMultiplier > 1);
+  const rateUpBanner = hasRateUp
+    ? `<p class="modal-sub" style="margin-bottom:10px;color:#e3b341;">
+         Rate-Up: <strong style="text-transform:capitalize;">${pack.focusTag}</strong> (${pack.focusMultiplier}x weight)
+       </p>`
+    : "";
+
+  oddsContent.innerHTML =
+    `<p class="modal-sub" style="margin-bottom:6px;">Showing odds for: <strong>${pack.name}</strong></p>` +
+    rateUpBanner;
 
   pack.rates
     .filter((tier) => {
@@ -549,18 +632,29 @@ function renderOddsModal() {
       const pct = totalWeight > 0 ? (tier.weight / totalWeight) * 100 : 0;
       const formattedPct = pct < 0.01 ? pct.toFixed(3) : pct.toFixed(2).replace(/\.?0+$/, "");
       const tierCards = packCards.filter((c) => c.rarity === tier.rarity);
-      const cardsHtml = tierCards.length
-        ? tierCards
-            .map(
-              (c) => `
-                <button class="odds-card-chip" type="button" data-card-id="${c.id}" title="${c.name}">
-                  <img class="odds-card-thumb" src="${c.img}" alt="${c.name}" loading="lazy" />
-                  <span class="odds-card-name">${c.name}</span>
-                </button>
-              `
-            )
-            .join("")
-        : `<span class="odds-empty">No cards in this tier yet</span>`;
+
+      let cardsHtml = "";
+      if (pct < 1) {
+      } else if (tierCards.length) {
+        cardsHtml = tierCards
+          .map((c) => {
+            const isBoosted =
+              hasRateUp && Array.isArray(c.tags) && c.tags.includes(pack.focusTag);
+            const boostBadge = isBoosted
+              ? ` <span style="color:#e3b341;font-weight:700;">(${pack.focusMultiplier}x)</span>`
+              : "";
+            const label = c.name || c.id;
+            return `
+              <button class="odds-card-chip" type="button" data-card-id="${c.id}" title="${label}">
+                <img class="odds-card-thumb" src="${c.img}" alt="${label}" loading="lazy" />
+                <span class="odds-card-name">${label}${boostBadge}</span>
+              </button>
+            `;
+          })
+          .join("");
+      } else {
+        cardsHtml = `<span class="odds-empty">No cards in this tier yet</span>`;
+      }
 
       const tierDiv = document.createElement("div");
       tierDiv.className = "odds-tier";
@@ -589,10 +683,28 @@ function rollRarity() {
 }
 
 function getRandomCardByRarity(rarity) {
-  const packCards = getPackCards(getCurrentPack());
-  const pool = packCards.filter((card) => card.rarity === rarity);
-  const validPool = pool.length > 0 ? pool : packCards.length > 0 ? packCards : allCards;
-  return validPool[Math.floor(Math.random() * validPool.length)];
+  const pack = getCurrentPack();
+  const pool = allCards.filter((card) => card.rarity === rarity);
+  const validPool = pool.length > 0 ? pool : allCards;
+  if (validPool.length === 0) return null;
+
+  const mult = pack.focusMultiplier > 1 ? pack.focusMultiplier : 1;
+  if (!pack.focusTag && !pack.focusIds) {
+    return validPool[Math.floor(Math.random() * validPool.length)];
+  }
+
+  const weighted = validPool.map((card) => ({
+    card,
+    weight: isCardBoosted(card, pack) ? mult : 1,
+  }));
+
+  const total = weighted.reduce((sum, item) => sum + item.weight, 0);
+  let roll = Math.random() * total;
+  for (const item of weighted) {
+    roll -= item.weight;
+    if (roll <= 0) return item.card;
+  }
+  return weighted[weighted.length - 1].card;
 }
 
 function triggerFlash() {
@@ -605,8 +717,10 @@ function createCardElement(card, { locked = false, count = 0 } = {}) {
   const div = document.createElement("div");
   div.className = `card rarity-${card.rarity}${locked ? " locked" : ""}`;
   div.innerHTML = `
-    ${count > 0 ? `<div class="count-badge">x${count}</div>` : ""}
-    <img src="${card.img}" alt="${card.name}" />
+    <div class="card-img-wrap">
+      <img src="${card.img}" alt="${card.name || ""}" />
+      ${count > 0 ? `<div class="count-badge">x${count}</div>` : ""}
+    </div>
     <div class="card-name">${locked ? "???" : card.name}</div>
     <div class="card-rarity">${card.rarity}</div>
   `;
@@ -925,6 +1039,36 @@ binderGrid.addEventListener("click", (e) => {
   const count = collection[card.id] || 0;
   openCardInspect(card, { locked: count === 0, count });
 });
+function computeLuckStats() {
+  const counts = { common: 0, rare: 0, epic: 0, legendary: 0, mythical: 0, secret: 0 };
+  let totalPulls = 0;
+
+  allCards.forEach((card) => {
+    const qty = collection[card.id] || 0;
+    if (qty > 0 && counts[card.rarity] !== undefined) {
+      counts[card.rarity] += qty;
+      totalPulls += qty;
+    }
+  });
+
+  if (totalPulls === 0) return { totalPulls: 0, luckPct: 0, counts };
+
+  const tierWeights = { common: 0, rare: 1, epic: 3, legendary: 10, mythical: 40, secret: 150 };
+  const totalRateWeight = RARITY_RATES.reduce((sum, t) => sum + t.weight, 0) || 1;
+  let actualScore = 0;
+  let expectedScore = 0;
+
+  RARITY_RATES.forEach((tier) => {
+    const r = tier.rarity;
+    const w = tierWeights[r] ?? 0;
+    const p = tier.weight / totalRateWeight;
+    actualScore += (counts[r] || 0) * w;
+    expectedScore += totalPulls * p * w;
+  });
+
+  const rawLuckPct = expectedScore > 0 ? Math.round((actualScore / expectedScore) * 100) : 100;
+  return { totalPulls, luckPct: Math.min(500, rawLuckPct), counts };
+}
 
 function renderLuckTracker() {
   if (!luckWheel || !luckStats) return;
@@ -973,28 +1117,45 @@ function renderLuckTracker() {
     luckWheel.style.background =
       stops.length > 0 ? `conic-gradient(${stops.join(", ")})` : "#21262d";
 
-    const highRate =
-      RARITY_RATES.filter((t) => ["legendary", "mythical", "secret"].includes(t.rarity))
-        .reduce((sum, t) => sum + t.weight, 0) / 100;
-    const actualHigh = counts.legendary + counts.mythical + counts.secret;
-    const expectedHigh = totalPulls * highRate;
-    const rawLuckPct = expectedHigh > 0 ? Math.round((actualHigh / expectedHigh) * 100) : 100;
-    const luckPct = Math.min(100, rawLuckPct);
+    const tierWeights = {
+      common: 0,
+      rare: 1,
+      epic: 3,
+      legendary: 10,
+      mythical: 40,
+      secret: 150,
+    };
+
+    const totalRateWeight = RARITY_RATES.reduce((sum, t) => sum + t.weight, 0) || 1;
+    let actualScore = 0;
+    let expectedScore = 0;
+
+    RARITY_RATES.forEach((tier) => {
+      const r = tier.rarity;
+      const w = tierWeights[r] ?? 0;
+      const p = tier.weight / totalRateWeight;
+      actualScore += (counts[r] || 0) * w;
+      expectedScore += totalPulls * p * w;
+    });
+
+    const rawLuckPct =
+      expectedScore > 0 ? Math.round((actualScore / expectedScore) * 100) : 100;
+    const luckPct = Math.min(500, rawLuckPct);
+    const thermoPos = Math.min(100, (luckPct / 500) * 100);
 
     const getLuckLabel = (pct) => {
-      if (pct <= 20) return "Bonnie";
-      if (pct <= 40) return "Poor";
-      if (pct <= 60) return "Middle";
-      if (pct <= 80) return "High";
+      if (pct <= 49) return "Bonnie";
+      if (pct <= 89) return "Poor";
+      if (pct <= 129) return "Middle";
+      if (pct <= 249) return "High";
       return "Epstein";
     };
 
-    luckScoreValue.textContent = getLuckLabel(luckPct);
-    if (luckThermoFill) luckThermoFill.style.width = `${luckPct}%`;
-    if (luckThermoMarker) luckThermoMarker.style.left = `${luckPct}%`;
+    luckScoreValue.textContent = `${luckPct}%`;
+    if (luckThermoFill) luckThermoFill.style.width = `${thermoPos}%`;
+    if (luckThermoMarker) luckThermoMarker.style.left = `${thermoPos}%`;
     if (luckThermoValue) luckThermoValue.textContent = `${getLuckLabel(luckPct)} (${luckPct}%)`;
   }
-
   luckStats.innerHTML = "";
   visibleOrder.forEach((rarity) => {
     const actualPct = totalPulls > 0 ? (counts[rarity] / totalPulls) * 100 : 0;
@@ -1014,6 +1175,51 @@ function renderLuckTracker() {
     `;
     luckStats.appendChild(row);
   });
+  async function renderLeaderboard() {
+  if (!leaderboardList) return;
+  leaderboardList.innerHTML = `<p class="modal-sub">Loading leaderboard...</p>`;
+
+  try {
+    const q = query(
+      fsCollection(db, "users"),
+      orderBy("luckScore", "desc"),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+
+    if (snap.empty) {
+      leaderboardList.innerHTML = `<p class="modal-sub">No players ranked yet.</p>`;
+      return;
+    }
+
+    leaderboardList.innerHTML = "";
+    let rank = 1;
+    snap.forEach((docSnap) => {
+      const data = docSnap.data();
+      const name = data.username || "Player";
+      const score = typeof data.luckScore === "number" ? data.luckScore : 0;
+      const pulls = typeof data.totalPulls === "number" ? data.totalPulls : 0;
+
+      const row = document.createElement("div");
+      row.className = `lb-row${currentUser && docSnap.id === currentUser.uid ? " lb-me" : ""}`;
+      row.innerHTML = `
+        <div class="lb-left">
+          <span class="lb-rank">#${rank}</span>
+          <span class="lb-name">${name}</span>
+        </div>
+        <div class="lb-right">
+          <span class="lb-pulls">${pulls} cards</span>
+          <strong class="lb-score">${score}%</strong>
+        </div>
+      `;
+      leaderboardList.appendChild(row);
+      rank++;
+    });
+  } catch (err) {
+    console.error("Leaderboard load error:", err);
+    leaderboardList.innerHTML = `<p class="modal-sub" style="color:#ff7b72;">Failed to load leaderboard.</p>`;
+  }
+}
 }
 
 
@@ -1128,4 +1334,41 @@ openBtn.addEventListener("click", openPack);
 open10Btn.addEventListener("click", open10Packs);
 packWrapper.addEventListener("click", openPack);
 
+devAdd100PacksBtn?.addEventListener("click", () => {
+  if (!devMenuUnlocked) return;
+  packCount += 100;
+  updatePackUI();
+  saveState();
+});
+
+devAdd1000PacksBtn?.addEventListener("click", () => {
+  if (!devMenuUnlocked) return;
+  packCount += 1000;
+  updatePackUI();
+  saveState();
+});
+
+devUnlockAllBtn?.addEventListener("click", () => {
+  if (!devMenuUnlocked) return;
+  allCards.forEach((card) => {
+    collection[card.id] = Math.max(1, collection[card.id] || 0);
+  });
+  renderBinder();
+  renderLuckTracker();
+  saveState();
+});
+
+devRemoveAllBtn?.addEventListener("click", () => {
+  if (!devMenuUnlocked) return;
+  if (!confirm("Remove ALL cards from your collection?")) return;
+  collection = {};
+  renderBinder();
+  renderLuckTracker();
+  saveState();
+});
+
+devLockBtn?.addEventListener("click", () => {
+  devMenuUnlocked = false;
+  if (devMenuSection) devMenuSection.classList.add("hidden");
+});
 init();

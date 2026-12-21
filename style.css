@@ -174,7 +174,8 @@ main {
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 10px 0 14px;
+  max-width: 780px;
+  margin: 10px auto 14px;
 }
 
 .pack-tab-btn {
@@ -305,16 +306,24 @@ button.secondary:hover {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 350px;
+  height: 360px;
+  flex-shrink: 0;
 }
 
 .pack-wrapper {
   position: relative;
   width: 240px;
   height: 340px;
+  min-width: 240px;
+  min-height: 340px;
+  max-width: 240px;
+  max-height: 340px;
+  flex-shrink: 0;
   cursor: pointer;
   user-select: none;
   border-radius: 12px;
+  overflow: hidden;
+  background: #161b22;
   transition: transform 0.2s ease, filter 0.25s ease;
 }
 
@@ -326,14 +335,33 @@ button.secondary:hover {
   filter: hue-rotate(38deg) saturate(1.15);
 }
 
+.pack-wrapper[data-pack="pack3"] .pack-slice {
+  filter: hue-rotate(145deg) saturate(1.2);
+}
+
+.pack-wrapper[data-pack="pack4"] .pack-slice {
+  filter: hue-rotate(235deg) saturate(1.2);
+}
+
+.pack-wrapper[data-pack="pack5"] .pack-slice {
+  filter: hue-rotate(305deg) saturate(1.25) brightness(1.05);
+}
+
 .pack-slice {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 240px;
+  height: 340px;
+  max-width: none;
   object-fit: cover;
+  object-position: center;
   border-radius: 10px;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+
+.pack-slice.pack-contain {
+  object-fit: contain;
+  background: #0d1117;
 }
 
 .pack-top {
@@ -405,6 +433,7 @@ button.secondary:hover {
 
 .card {
   position: relative;
+  min-width: 0;
   background: #161b22;
   border: 2px solid #30363d;
   border-radius: 12px;
@@ -417,8 +446,7 @@ button.secondary:hover {
 
 .card img,
 .card .card-name,
-.card .card-rarity,
-.card .count-badge {
+.card .card-rarity {
   position: relative;
   z-index: 1;
 }
@@ -434,9 +462,25 @@ button.secondary:hover {
 .card.locked img {
   filter: brightness(0.15) grayscale(1);
 }
+.card.locked .card-img-wrap img {
+  filter: brightness(0.15) grayscale(1);
+}
 
-.card-name { font-weight: 600; font-size: 14px; }
-.card-rarity { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #8b949e; }
+.card-name {
+  font-weight: 600;
+  font-size: 14px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-rarity {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #8b949e;
+}
 
 .count-badge {
   position: absolute;
@@ -462,6 +506,7 @@ button.secondary:hover {
   animation: none !important;
   content: none !important;
 }
+
 #binderGrid .card:hover {
   transform: translateY(-3px);
 }
@@ -477,6 +522,7 @@ button.secondary:hover {
   z-index: 1100;
   padding: 16px;
 }
+
 #cardInspectModal {
   z-index: 1200;
 }
@@ -631,7 +677,7 @@ button.secondary:hover {
 }
 
 .batch-header h2 { margin: 0; }
-.batch-actions { display: flex; gap: 8px; align-items: center; }
+.batch-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .batch-grid {
   display: grid;
@@ -1046,6 +1092,7 @@ button.secondary:hover {
   text-overflow: ellipsis;
   max-width: 130px;
 }
+
 .odds-empty { font-size: 12px; color: #8b949e; font-style: italic; }
 
 .tier-common { color: #8b949e; }
@@ -1053,12 +1100,12 @@ button.secondary:hover {
 .tier-epic { color: #a371f7; }
 .tier-legendary { color: #e3b341; }
 .tier-mythical { color: #f85149; }
+.tier-secret { color: #ff55b4; }
 
 /* Luck Tracker */
 #luckView {
   text-align: center;
 }
-
 
 .luck-layout {
   display: flex;
@@ -1073,8 +1120,10 @@ button.secondary:hover {
 
 .luck-wheel-wrap {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 20px;
   width: 100%;
   margin: 0 auto;
   flex-shrink: 0;
@@ -1231,4 +1280,46 @@ button.secondary:hover {
 .luck-pct {
   color: #f0f6fc;
   font-weight: 600;
+}
+
+
+.card-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d1117;
+}
+
+.card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.count-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  background: rgba(13, 17, 23, 0.78);
+  color: #f0f6fc;
+  border: 1px solid rgba(240, 246, 252, 0.22);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+/* Slightly tighter badge in batch results grid */
+.batch-grid .count-badge {
+  top: 4px;
+  right: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
 }

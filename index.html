@@ -78,6 +78,19 @@
         </div>
       </div>
 
+      <div id="devMenuSection" class="settings-section hidden">
+  <div class="settings-section-title" style="color:#ff7b72;">Dev Menu (Session Only)</div>
+  <div class="modal-actions">
+    <button id="devAdd100PacksBtn" class="secondary" type="button">+100 Packs</button>
+    <button id="devAdd1000PacksBtn" class="secondary" type="button">+1000 Packs</button>
+  </div>
+  <div class="modal-actions">
+    <button id="devUnlockAllBtn" class="secondary" type="button">Unlock All Cards</button>
+    <button id="devRemoveAllBtn" class="secondary" type="button">Remove All Cards</button>
+  </div>
+  <button id="devLockBtn" class="mini-btn" type="button" style="align-self:flex-start;">Lock Dev Menu</button>
+</div>
+
       <div class="settings-section">
         <div class="settings-section-title">Skip Rarity Animations</div>
 
@@ -133,7 +146,7 @@
       <p class="modal-sub">Log in or create an account to save your cards across devices.</p>
 
       <input type="text" id="usernameInput" placeholder="Username" autocomplete="username" />
-      <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" />
+      <input type="text" id="authPassword" placeholder="Password" autocomplete="off" />
 
       <div class="modal-actions">
         <button id="loginBtn" class="primary" type="button">Log In</button>
@@ -194,6 +207,7 @@
         Binder (<span id="ownedCount">0</span>/<span id="totalCount">0</span>)
       </button>
       <button id="navLuckBtn" class="nav-btn" type="button">Luck Tracker</button>
+      <button id="navLeaderboardBtn" class="nav-btn" type="button">Leaderboard</button>
     </nav>
   </header>
 
@@ -208,8 +222,8 @@
 
       <div class="pack-stage">
         <div class="pack-wrapper" id="packWrapper" title="Click to rip open!">
-          <img src="assets/hensenpack.jpeg" class="pack-slice pack-top" alt="Pack Top" />
-          <img src="assets/hensenpack.jpeg" class="pack-slice pack-bottom" alt="Pack Bottom" />
+          <img src="assets/hensenpack.webp" class="pack-slice pack-top" alt="Pack Top" />
+          <img src="assets/hensenpack.webp" class="pack-slice pack-bottom" alt="Pack Bottom" />
         </div>
       </div>
 
@@ -253,15 +267,17 @@
 
         <div id="luckStats" class="luck-stats"></div>
       </div>
-        </div>
-        <div id="luckStats" class="luck-stats"></div>
-      </div>
     </section>
 
     <section id="binderView" class="view-section hidden">
       <h2>Your Binder</h2>
       <div id="binderGrid" class="card-grid"></div>
     </section>
+    <section id="leaderboardView" class="view-section hidden">
+  <h2>Top 100 Luck Leaderboard</h2>
+  <p class="modal-sub">Ranked by Luck Score (capped at 500%)</p>
+  <div id="leaderboardList" class="leaderboard-list"></div>
+</section>
   </main>
 
   <script type="module" src="script.js"></script>
