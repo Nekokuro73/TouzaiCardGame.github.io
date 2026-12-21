@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Image Rarity Organizer</title>
+<style>
+  :root {
+    --bg: #0f141e;
+    --panel: #161d2b;
+    --card: #1c2536;
+    --border: #2a364e;
+    --text: #e6ecf5;
+    --muted: #8b9bb4;
+    --common: #9aa5b1;
+    --uncommon: #22c55e;
+    --rare: #3b82f6;
+    --epic: #a855f7;
+    --legendary: #f59e0b;
+    --mythical: #ef4444;
+    --secret: #06b6d4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; user-select: none; }
+
+  /* Top Bar */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border);
+    gap: 12px; flex-wrap: wrap; position: relative; z-index: 20;
+  }
+  header h1 { font-size: 1.15rem; font-weight: 600; }
+  header h1 span { font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  button, .btn {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); cursor: pointer; font-size: 0.875rem;
+    font-weight: 500; transition: 0.15s;
+  }
+  button:hover, .btn:hover { background: #26334a; }
+  .btn-export { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .btn-export:hover { background: #15803d; }
+  .btn-opt { background: #2563eb; border-color: #2563eb; color: #fff; padding: 6px 12px; font-size: 0.8rem; }
+  .btn-opt:hover { background: #1d4ed8; }
+  input[type="file"] { display: none; }
+
+  /* Settings Popover */
+  .settings-wrap { position: relative; }
+  .settings-panel {
+    display: none; position: absolute; right: 0; top: calc(100% + 8px);
+    width: 260px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    z-index: 50; flex-direction: column; gap: 10px;
+  }
+  .settings-panel.open { display: flex; }
+  .settings-panel h4 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-top: 4px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; cursor: pointer; }
+  .toggle-row input { cursor: pointer; width: 16px; height: 16px; accent-color: var(--rare); }
+  .slider-row { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; }
+  .slider-row input[type="range"] { width: 100%; cursor: pointer; accent-color: var(--rare); }
+
+  /* Layout */
+  .layout { display: flex; flex: 1; min-height: 0; }
+  aside {
+    width: 230px; background: var(--panel); border-right: 1px solid var(--border);
+    padding: 20px; display: flex; flex-direction: column; gap: 22px; flex-shrink: 0;
+  }
+  .progress-box h3 { font-size: 0.85rem; color: var(--text); margin-bottom: 4px; }
+  .progress-box p { font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; }
+  .progress-bar { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+  .progress-fill { height: 100%; width: 0%; background: var(--uncommon); transition: width 0.2s; }
+  .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  /* Lock-in Paint Palette */
+  .brush-box h3 { font-size: 0.85rem; margin-bottom: 4px; }
+  .brush-box p { font-size: 0.75rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+  .brush-list { display: flex; flex-direction: column; gap: 6px; }
+  .brush-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; padding: 7px 10px; border-radius: 8px; font-size: 0.8rem;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+  }
+  .brush-btn .key { font-size: 0.7rem; color: var(--muted); background: var(--panel); padding: 1px 6px; border-radius: 4px; }
+  .brush-btn.active { border-width: 2px; font-weight: 600; background: #222e44; }
+
+  /* Main Area */
+  main { flex: 1; padding: 20px 24px; overflow-y: auto; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .filter-btn {
+    padding: 6px 12px; border-radius: 99px; font-size: 0.8rem;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+  }
+  .filter-btn.active { background: #26334a; color: var(--text); border-color: #4b6188; }
+
+  /* Image Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: var(--card); border: 2px solid var(--border); border-radius: 10px;
+    overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.12s;
+  }
+  .grid:not(.painting) .card img { cursor: zoom-in; }
+  .grid.painting .card { cursor: crosshair; }
+  .card[data-rarity="Common"] { border-color: var(--common); }
+  .card[data-rarity="Uncommon"] { border-color: var(--uncommon); }
+  .card[data-rarity="Rare"] { border-color: var(--rare); }
+  .card[data-rarity="Epic"] { border-color: var(--epic); }
+  .card[data-rarity="Legendary"] { border-color: var(--legendary); }
+  .card[data-rarity="Mythical"] { border-color: var(--mythical); }
+  .card[data-rarity="Secret"] { border-color: var(--secret); }
+
+  .card-img-wrap { position: relative; }
+  .card img {
+    width: 100%; height: var(--img-h, 160px); object-fit: cover;
+    background: #0b0f17; display: block;
+  }
+  .grid.painting .card img { pointer-events: none; }
+
+  .warn-badge {
+    position: absolute; top: 6px; left: 6px; z-index: 5;
+    background: rgba(245, 158, 11, 0.92); color: #0f141e;
+    font-size: 0.7rem; font-weight: 700; padding: 2px 7px;
+    border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    pointer-events: auto; cursor: help;
+  }
+
+  .card-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .card-title { font-size: 0.8rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 0.72rem; color: var(--muted); }
+
+  /* Settings Visibility Toggles */
+  body.hide-name .card-title { display: none; }
+  body.hide-size .card-meta { display: none; }
+  body.hide-select .card-select-wrap { display: none; }
+  body.hide-name.hide-size.hide-select .card-body { display: none; }
+
+  select {
+    width: 100%; padding: 6px 8px; border-radius: 6px;
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    font-size: 0.8rem; cursor: pointer; outline: none;
+  }
+  select[data-rarity="Common"] { border-color: var(--common); color: var(--common); }
+  select[data-rarity="Uncommon"] { border-color: var(--uncommon); color: var(--uncommon); }
+  select[data-rarity="Rare"] { border-color: var(--rare); color: var(--rare); }
+  select[data-rarity="Epic"] { border-color: var(--epic); color: var(--epic); }
+  select[data-rarity="Legendary"] { border-color: var(--legendary); color: var(--legendary); }
+  select[data-rarity="Mythical"] { border-color: var(--mythical); color: var(--mythical); }
+  select[data-rarity="Secret"] { border-color: var(--secret); color: var(--secret); }
+
+  .empty {
+    grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted);
+    border: 2px dashed var(--border); border-radius: 12px;
+  }
+
+  /* Modals */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(7, 10, 16, 0.86);
+    backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 92vw; max-height: 92vh; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.6); position: relative;
+  }
+  .modal-img-wrap {
+    display: flex; align-items: center; justify-content: center;
+    background: #0b0f17; padding: 12px; max-height: 76vh;
+  }
+  .modal-img-wrap img { max-width: 86vw; max-height: 72vh; object-fit: contain; border-radius: 6px; }
+  .modal-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 18px; border-top: 1px solid var(--border); font-size: 0.85rem;
+  }
+  .modal-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .modal-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .modal-sub { font-size: 0.78rem; color: var(--muted); }
+  .modal-close {
+    position: absolute; top: 10px; right: 10px; width: 32px; height: 32px;
+    border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(15, 20, 30, 0.85); border: 1px solid var(--border); color: var(--text);
+    font-size: 1.1rem; line-height: 1; z-index: 5;
+  }
+  .modal-badge {
+    padding: 4px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 600;
+    border: 1px solid var(--border); background: var(--card); flex-shrink: 0;
+  }
+
+  /* Before / After Compare Modal */
+  .compare-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    padding: 14px; background: #0b0f17;
+  }
+  .compare-pane { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .compare-pane img {
+    max-width: 100%; max-height: 55vh; object-fit: contain;
+    border-radius: 6px; border: 1px solid var(--border); background: #0f141e;
+  }
+  .compare-label { font-size: 0.8rem; color: var(--muted); }
+  .compare-savings { font-size: 0.85rem; font-weight: 600; color: var(--uncommon); }
+  .compare-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Image Rarity Organizer <span>v3.0</span></h1>
+  <div class="header-actions">
+    <div class="settings-wrap">
+      <button id="settingsBtn">Settings</button>
+      <div class="settings-panel" id="settingsPanel">
+        <h4>Grid Cascade</h4>
+        <div class="slider-row">
+          <div class="toggle-row">
+            <span>Columns</span>
+            <strong id="colValue">6</strong>
+          </div>
+          <input type="range" id="colSlider" min="2" max="10" value="6" />
+        </div>
+
+        <h4>Card Display</h4>
+        <label class="toggle-row">
+          <span>Show Name</span>
+          <input type="checkbox" id="toggleName" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Show Photo Size</span>
+          <input type="checkbox" id="toggleSize" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Show Rarity Selector</span>
+          <input type="checkbox" id="toggleSelect" checked />
+        </label>
+
+        <h4>WebP Optimizer (450×600)</h4>
+        <div class="slider-row">
+          <div class="toggle-row">
+            <span>WebP Quality</span>
+            <strong id="webpQualityVal">0.90</strong>
+          </div>
+          <input type="range" id="webpQuality" min="0.5" max="1.0" step="0.05" value="0.9" />
+        </div>
+        <button class="btn-opt" id="convertAllWebpBtn" style="margin-top:2px;">Export All as 450×600 WebP</button>
+        <button class="btn-opt" id="fixWarnedBtn" style="background:#d97706; border-color:#d97706;">
+          Quick Fix All ⚠ (Preview Random)
+        </button>
+      </div>
+    </div>
+    <label class="btn" for="folderInput">Load Folder</label>
+    <input type="file" id="folderInput" webkitdirectory multiple accept="image/*" />
+    <button class="btn-export" id="exportBtn">Export to CSV</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="brush-box">
+      <h3>Lock-in Rarity (Paint)</h3>
+      <p>Pick a tier (<strong>1–7</strong>) to click/drag assign. Click the <strong>same rarity</strong> to clear it. Press <strong>0</strong> to inspect images.</p>
+      <div class="brush-list" id="brushList"></div>
+    </div>
+
+    <div class="progress-box">
+      <h3>Progress</h3>
+      <p id="progressText">0 / 0 categorized</p>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div id="legendCounts"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="filters" id="filterBar"></div>
+    <div class="grid" id="grid">
+      <div class="empty">Click <strong>Load Folder</strong> in the top right to pick a folder of images.</div>
+    </div>
+  </main>
+</div>
+
+<!-- Inspect Modal -->
+<div class="modal-overlay" id="inspectModal">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+    <div class="modal-img-wrap">
+      <img id="modalImg" src="" alt="Preview" />
+    </div>
+    <div class="modal-footer">
+      <div class="modal-info">
+        <div class="modal-name" id="modalName"></div>
+        <div class="modal-sub" id="modalDims"></div>
+      </div>
+      <span class="modal-badge" id="modalRarity"></span>
+      <button class="btn-opt" id="openCompareBtn">Optimize &amp; Compare</button>
+    </div>
+  </div>
+</div>
+
+<!-- Before / After Optimize Modal -->
+<div class="modal-overlay" id="compareModal">
+  <div class="modal-box" style="width: 780px;">
+    <button class="modal-close" id="compareClose" aria-label="Close">×</button>
+    <div class="compare-grid">
+      <div class="compare-pane">
+        <span class="compare-label" id="beforeMeta">Before: --</span>
+        <img id="beforeImg" src="" alt="Original" />
+      </div>
+      <div class="compare-pane">
+        <span class="compare-label" id="afterMeta">After (450×600 WebP): --</span>
+        <img id="afterImg" src="" alt="Optimized WebP" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div class="compare-controls">
+        <label style="font-size:0.8rem; color:var(--muted);">Quality:
+          <strong id="modalQVal" style="color:var(--text);">0.90</strong>
+        </label>
+        <input type="range" id="modalQSlider" min="0.5" max="1.0" step="0.05" value="0.9" style="width:120px; accent-color:var(--rare);" />
+        <span class="compare-savings" id="savingsText"></span>
+      </div>
+      <button class="btn-export" id="downloadOptBtn">Download WebP</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const RARITIES = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythical", "Secret"];
+  const COLORS = {
+    Common: "#9aa5b1", Uncommon: "#22c55e", Rare: "#3b82f6",
+    Epic: "#a855f7", Legendary: "#f59e0b", Mythical: "#ef4444", Secret: "#06b6d4"
+  };
+
+  let items = [];
+  let activeFilter = "All";
+  let lockedRarity = null;
+  let isDragging = false;
+  let dragTargetRarity = null;
+  let activeInspectItem = null;
+  let currentOptBlob = null;
+
+  const folderInput = document.getElementById("folderInput");
+  const grid = document.getElementById("grid");
+  const filterBar = document.getElementById("filterBar");
+  const brushList = document.getElementById("brushList");
+  const progressText = document.getElementById("progressText");
+  const progressFill = document.getElementById("progressFill");
+  const legendCounts = document.getElementById("legendCounts");
+
+  // Inspect Modal
+  const inspectModal = document.getElementById("inspectModal");
+  const modalImg = document.getElementById("modalImg");
+  const modalName = document.getElementById("modalName");
+  const modalDims = document.getElementById("modalDims");
+  const modalRarity = document.getElementById("modalRarity");
+
+  // Compare Modal
+  const compareModal = document.getElementById("compareModal");
+  const modalQSlider = document.getElementById("modalQSlider");
+  const modalQVal = document.getElementById("modalQVal");
+  const beforeImg = document.getElementById("beforeImg");
+  const afterImg = document.getElementById("afterImg");
+  const beforeMeta = document.getElementById("beforeMeta");
+  const afterMeta = document.getElementById("afterMeta");
+  const savingsText = document.getElementById("savingsText");
+
+  // Settings
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsPanel = document.getElementById("settingsPanel");
+  const colSlider = document.getElementById("colSlider");
+  const colValue = document.getElementById("colValue");
+  const webpQuality = document.getElementById("webpQuality");
+  const webpQualityVal = document.getElementById("webpQualityVal");
+
+  function openInspect(item) {
+    activeInspectItem = item;
+    modalImg.src = item.url;
+    modalName.textContent = item.name;
+    modalDims.textContent = `${item.dims} • ${formatBytes(item.size)}`;
+    const r = item.rarity || "Uncategorized";
+    modalRarity.textContent = r;
+    const c = COLORS[item.rarity] || "#8b9bb4";
+    modalRarity.style.color = c;
+    modalRarity.style.borderColor = c;
+    inspectModal.classList.add("open");
+  }
+
+  function closeInspect() { inspectModal.classList.remove("open"); }
+  function closeCompare() { compareModal.classList.remove("open"); }
+
+  document.getElementById("modalClose").addEventListener("click", closeInspect);
+  inspectModal.addEventListener("click", (e) => { if (e.target === inspectModal) closeInspect(); });
+  document.getElementById("compareClose").addEventListener("click", closeCompare);
+  compareModal.addEventListener("click", (e) => { if (e.target === compareModal) closeCompare(); });
+
+  settingsBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    settingsPanel.classList.toggle("open");
+  });
+  document.addEventListener("click", (e) => {
+    if (!settingsPanel.contains(e.target) && e.target !== settingsBtn) {
+      settingsPanel.classList.remove("open");
+    }
+  });
+
+  document.getElementById("toggleName").addEventListener("change", (e) => {
+    document.body.classList.toggle("hide-name", !e.target.checked);
+  });
+  document.getElementById("toggleSize").addEventListener("change", (e) => {
+    document.body.classList.toggle("hide-size", !e.target.checked);
+  });
+  document.getElementById("toggleSelect").addEventListener("change", (e) => {
+    document.body.classList.toggle("hide-select", !e.target.checked);
+  });
+
+  function applyGridCols(cols) {
+    colValue.textContent = cols;
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    grid.style.gap = cols >= 8 ? "8px" : "12px";
+    const imgHeight = Math.max(85, Math.round(960 / cols));
+    grid.style.setProperty("--img-h", `${imgHeight}px`);
+  }
+
+  colSlider.addEventListener("input", (e) => applyGridCols(parseInt(e.target.value, 10)));
+  applyGridCols(parseInt(colSlider.value, 10));
+
+  webpQuality.addEventListener("input", () => {
+    webpQualityVal.textContent = parseFloat(webpQuality.value).toFixed(2);
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (isDragging) {
+      isDragging = false;
+      dragTargetRarity = null;
+      if (activeFilter !== "All") renderGrid();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (compareModal.classList.contains("open")) return closeCompare();
+      if (inspectModal.classList.contains("open")) return closeInspect();
+      setLockedRarity(null);
+      return;
+    }
+    if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+    if (e.key === "0") {
+      setLockedRarity(null);
+    } else {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < RARITIES.length) setLockedRarity(RARITIES[idx]);
+    }
+  });
+
+  function setLockedRarity(rarity) {
+    lockedRarity = lockedRarity === rarity ? null : rarity;
+    grid.classList.toggle("painting", lockedRarity !== null);
+    renderBrushes();
+  }
+
+  function renderBrushes() {
+    const offBtn = `<button class="brush-btn ${lockedRarity === null ? "active" : ""}" data-brush="">
+      <span>Off (Inspect)</span><span class="key">0</span></button>`;
+    const tierBtns = RARITIES.map((r, i) => {
+      const active = lockedRarity === r;
+      const style = active ? `border-color:${COLORS[r]}; color:${COLORS[r]};` : "";
+      return `<button class="brush-btn ${active ? "active" : ""}" data-brush="${r}" style="${style}">
+        <span><span class="dot" style="background:${COLORS[r]}"></span>${r}</span>
+        <span class="key">${i + 1}</span>
+      </button>`;
+    }).join("");
+    brushList.innerHTML = offBtn + tierBtns;
+
+    brushList.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.brush;
+        setLockedRarity(val === "" ? null : val);
+      });
+    });
+  }
+
+  folderInput.addEventListener("change", (e) => {
+    const files = Array.from(e.target.files).filter(f => f.type.startsWith("image/"));
+    items = files.map((file, idx) => ({
+      id: idx + 1,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      url: URL.createObjectURL(file),
+      rarity: "",
+      dims: "Loading...",
+      width: 0,
+      height: 0
+    }));
+    activeFilter = "All";
+    renderAll();
+  });
+
+  function updateStats() {
+    const total = items.length;
+    const categorized = items.filter(i => i.rarity).length;
+    progressText.textContent = `${categorized} / ${total} categorized`;
+    progressFill.style.width = total ? `${(categorized / total) * 100}%` : "0%";
+
+    legendCounts.innerHTML = RARITIES.map(r => {
+      const count = items.filter(i => i.rarity === r).length;
+      return `<div class="legend-item"><span><span class="dot" style="background:${COLORS[r]}"></span>${r}</span><span>${count}</span></div>`;
+    }).join("");
+
+    const isWarned = (i) =>
+      (i.type !== "image/webp" && !i.name.toLowerCase().endsWith(".webp")) ||
+      (i.width && (i.width !== 450 || i.height !== 600));
+
+    const filters = ["All", "Uncategorized", "Warnings", ...RARITIES];
+    filterBar.innerHTML = filters.map(f => {
+      const count = f === "All" ? total :
+                    f === "Uncategorized" ? items.filter(i => !i.rarity).length :
+                    f === "Warnings" ? items.filter(isWarned).length :
+                    items.filter(i => i.rarity === f).length;
+      const label = f === "Warnings" ? `⚠ Warnings (${count})` : `${f} (${count})`;
+      return `<button class="filter-btn ${activeFilter === f ? "active" : ""}" data-filter="${f}">${label}</button>`;
+    }).join("");
+
+    filterBar.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        renderAll();
+      });
+    });
+  }
+
+  function applyRarityToCard(item, card, select, rarity) {
+    if (item.rarity === rarity) return;
+    item.rarity = rarity;
+    card.dataset.rarity = rarity;
+    select.value = rarity;
+    select.dataset.rarity = rarity;
+    updateStats();
+  }
+
+  function renderGrid() {
+    const filtered = items.filter(i => {
+      if (activeFilter === "All") return true;
+      if (activeFilter === "Uncategorized") return !i.rarity;
+      if (activeFilter === "Warnings") {
+        return (i.type !== "image/webp" && !i.name.toLowerCase().endsWith(".webp")) ||
+               (i.width && (i.width !== 450 || i.height !== 600));
+      }
+      return i.rarity === activeFilter;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty">${items.length ? "No images match this filter." : "Click <strong>Load Folder</strong> in the top right to pick a folder of images."}</div>`;
+      return;
+    }
+
+    grid.innerHTML = "";
+    filtered.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.rarity = item.rarity;
+
+      const imgWrap = document.createElement("div");
+      imgWrap.className = "card-img-wrap";
+
+      const img = document.createElement("img");
+      img.src = item.url;
+      img.loading = "lazy";
+      img.onload = () => {
+        item.width = img.naturalWidth;
+        item.height = img.naturalHeight;
+        item.dims = `${item.width} × ${item.height}`;
+        meta.textContent = item.dims;
+
+        const issues = [];
+        if (item.type !== "image/webp" && !item.name.toLowerCase().endsWith(".webp")) {
+          issues.push("Not WebP");
+        }
+        if (item.width !== 450 || item.height !== 600) {
+          issues.push(`Size is ${item.width}×${item.height} (need 450×600)`);
+        }
+        if (issues.length && !imgWrap.querySelector(".warn-badge")) {
+          const badge = document.createElement("span");
+          badge.className = "warn-badge";
+          badge.textContent = "⚠";
+          badge.title = issues.join(" • ");
+          imgWrap.appendChild(badge);
+        }
+      };
+
+      img.addEventListener("click", () => {
+        if (!lockedRarity) openInspect(item);
+      });
+
+      imgWrap.appendChild(img);
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.title = item.name;
+      title.textContent = item.name;
+
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+      meta.textContent = item.dims;
+
+      const selectWrap = document.createElement("div");
+      selectWrap.className = "card-select-wrap";
+
+      const select = document.createElement("select");
+      select.dataset.rarity = item.rarity;
+      select.innerHTML = `<option value="">Select Rarity</option>` +
+        RARITIES.map(r => `<option value="${r}" ${item.rarity === r ? "selected" : ""}>${r}</option>`).join("");
+
+      select.addEventListener("change", (e) => {
+        applyRarityToCard(item, card, select, e.target.value);
+        if (activeFilter !== "All") renderGrid();
+      });
+
+      card.addEventListener("mousedown", (e) => {
+        if (!lockedRarity || e.target.tagName === "SELECT" || e.target.tagName === "OPTION") return;
+        e.preventDefault();
+        isDragging = true;
+        dragTargetRarity = item.rarity === lockedRarity ? "" : lockedRarity;
+        applyRarityToCard(item, card, select, dragTargetRarity);
+      });
+
+      card.addEventListener("mouseenter", () => {
+        if (isDragging && lockedRarity && dragTargetRarity !== null) {
+          applyRarityToCard(item, card, select, dragTargetRarity);
+        }
+      });
+
+      selectWrap.appendChild(select);
+      body.append(title, meta, selectWrap);
+      card.append(imgWrap, body);
+      grid.appendChild(card);
+    });
+  }
+
+  function formatBytes(bytes) {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  function convertTo450x600WebP(imgUrl, quality) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 450;
+        canvas.height = 600;
+        canvas.getContext("2d").drawImage(img, 0, 0, 450, 600);
+        canvas.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error("WebP export failed"))),
+          "image/webp",
+          quality
+        );
+      };
+      img.onerror = reject;
+      img.src = imgUrl;
+    });
+  }
+
+  async function updateComparePreview() {
+    if (!activeInspectItem) return;
+    const q = parseFloat(modalQSlider.value);
+    modalQVal.textContent = q.toFixed(2);
+    currentOptBlob = await convertTo450x600WebP(activeInspectItem.url, q);
+
+    afterImg.src = URL.createObjectURL(currentOptBlob);
+    beforeMeta.textContent = `Before (${activeInspectItem.dims}): ${formatBytes(activeInspectItem.size)}`;
+    afterMeta.textContent = `After (450×600 WebP): ${formatBytes(currentOptBlob.size)}`;
+
+    const diff = activeInspectItem.size - currentOptBlob.size;
+    const pct = activeInspectItem.size ? Math.round((diff / activeInspectItem.size) * 100) : 0;
+    if (diff >= 0) {
+      savingsText.style.color = "var(--uncommon)";
+      savingsText.textContent = `Saved ${formatBytes(diff)} (-${pct}%)`;
+    } else {
+      savingsText.style.color = "var(--mythical)";
+      savingsText.textContent = `+${formatBytes(Math.abs(diff))} larger`;
+    }
+  }
+
+  document.getElementById("openCompareBtn").addEventListener("click", () => {
+    if (!activeInspectItem) return;
+    closeInspect();
+    modalQSlider.value = webpQuality.value;
+    beforeImg.src = activeInspectItem.url;
+    compareModal.classList.add("open");
+    updateComparePreview();
+  });
+
+  modalQSlider.addEventListener("input", updateComparePreview);
+
+  document.getElementById("downloadOptBtn").addEventListener("click", () => {
+    if (!currentOptBlob || !activeInspectItem) return;
+    const baseName = activeInspectItem.name.replace(/\.[^/.]+$/, "");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(currentOptBlob);
+    a.download = `${baseName}.webp`;
+    a.click();
+  });
+
+  document.getElementById("convertAllWebpBtn").addEventListener("click", async () => {
+    if (!items.length) return alert("Load a folder first.");
+    const quality = parseFloat(webpQuality.value);
+    for (const item of items) {
+      const blob = await convertTo450x600WebP(item.url, quality);
+      const baseName = item.name.replace(/\.[^/.]+$/, "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${baseName}.webp`;
+      a.click();
+      await new Promise(r => setTimeout(r, 150));
+    }
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    if (!items.length) return alert("Load a folder first.");
+    const rows = [["id", "filename", "rarity"]];
+    items.forEach(i => rows.push([i.id, `"${i.name.replace(/"/g, '""')}"`, i.rarity || "Uncategorized"]));
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "image-rarities.csv";
+    a.click();
+  });
+
+  function renderAll() {
+    renderBrushes();
+    updateStats();
+    renderGrid();
+  }
+
+document.getElementById("fixWarnedBtn").addEventListener("click", async () => {
+    const flagged = items.filter(i =>
+      (i.type !== "image/webp" && !i.name.toLowerCase().endsWith(".webp")) ||
+      (i.width && (i.width !== 450 || i.height !== 600))
+    );
+    if (!flagged.length) return alert("All images are already 450×600 WebP!");
+
+    // 1. Open Before/After modal using one random flagged image
+    const sample = flagged[Math.floor(Math.random() * flagged.length)];
+    activeInspectItem = sample;
+    modalQSlider.value = webpQuality.value;
+    beforeImg.src = sample.url;
+    compareModal.classList.add("open");
+    await updateComparePreview();
+
+    // 2. Convert & download all flagged images as 450x600 WebP
+    const quality = parseFloat(webpQuality.value);
+    for (const item of flagged) {
+      const blob = await convertTo450x600WebP(item.url, quality);
+      const baseName = item.name.replace(/\.[^/.]+$/, "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${baseName}.webp`;
+      a.click();
+      await new Promise(r => setTimeout(r, 150));
+    }
+  });
+  
+  renderAll();
+</script>
+</body>
+</html>
