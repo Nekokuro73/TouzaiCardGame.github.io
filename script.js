@@ -5,19 +5,20 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  deleteUser,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
   getFirestore,
   doc,
   getDoc,
   setDoc,
+  deleteDoc,
   collection as fsCollection,
   query,
   orderBy,
   limit,
   getDocs,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
 
 const firebaseConfig = {
   apiKey: "AIzaSyA_U7EmN2pId7jGs7AJIz7g4VVN4Q0rrtw",
@@ -28,7 +29,7 @@ const firebaseConfig = {
   appId: "1:706109824847:web:404a1438141052f02f6f3a",
 };
 
-//note firebase api and shit dont mess with this
+// note firebase api and shit dont mess with this
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -83,7 +84,7 @@ const PACKS = [
     cardsPerPack: 3,
     rates: RARITY_RATES,
     focusTag: "andy",
-  focusMultiplier: 4,
+    focusMultiplier: 4,
   },
   {
     id: "hensen",
@@ -92,7 +93,7 @@ const PACKS = [
     cardsPerPack: 3,
     rates: RARITY_RATES,
     focusTag: "hensen",
-  focusMultiplier: 4,
+    focusMultiplier: 4,
   },
   {
     id: "alban",
@@ -101,7 +102,7 @@ const PACKS = [
     cardsPerPack: 3,
     rates: RARITY_RATES,
     focusTag: "alban",
-  focusMultiplier: 4,
+    focusMultiplier: 4,
   },
   {
     id: "pet",
@@ -110,7 +111,7 @@ const PACKS = [
     cardsPerPack: 3,
     rates: RARITY_RATES,
     focusTag: "pet",
-  focusMultiplier: 4,
+    focusMultiplier: 4,
   },
 ];
 
@@ -162,6 +163,13 @@ const devAdd1000PacksBtn = document.getElementById("devAdd1000PacksBtn");
 const devUnlockAllBtn = document.getElementById("devUnlockAllBtn");
 const devRemoveAllBtn = document.getElementById("devRemoveAllBtn");
 const devLockBtn = document.getElementById("devLockBtn");
+const confirmModal = document.getElementById("confirmModal");
+const closeConfirmModal = document.getElementById("closeConfirmModal");
+const confirmTitle = document.getElementById("confirmTitle");
+const confirmMessage = document.getElementById("confirmMessage");
+const confirmInput = document.getElementById("confirmInput");
+const confirmCancelBtn = document.getElementById("confirmCancelBtn");
+const confirmOkBtn = document.getElementById("confirmOkBtn");
 
 // turbo shit code ahh
 const packCountEl = document.getElementById("packCountEl");
@@ -179,7 +187,7 @@ const cornerUsername = document.getElementById("cornerUsername");
 const authModal = document.getElementById("authModal");
 const closeAuthModal = document.getElementById("closeAuthModal");
 const usernameInput = document.getElementById("usernameInput");
-const passwordInput = document.getElementById("passwordInput");
+const passwordInput = document.getElementById("authPassword");
 const loginBtn = document.getElementById("loginBtn");
 const signupBtn = document.getElementById("signupBtn");
 const logoutBtn = document.getElementById("logoutBtn");
@@ -207,6 +215,9 @@ const openBtn = document.getElementById("openBtn");
 const open10Btn = document.getElementById("open10Btn");
 const packWrapper = document.getElementById("packWrapper");
 const flashOverlay = document.getElementById("flashOverlay");
+const resetAccountBtn = document.getElementById("resetAccountBtn");
+const deleteAccountBtn = document.getElementById("deleteAccountBtn");
+const accountActionMessage = document.getElementById("accountActionMessage");
 
 const revealOverlay = document.getElementById("revealOverlay");
 const revealCounter = document.getElementById("revealCounter");
@@ -235,12 +246,88 @@ const closeInspectModal = document.getElementById("closeInspectModal");
 const inspectCardSlot = document.getElementById("inspectCardSlot");
 const inspectMeta = document.getElementById("inspectMeta");
 
+function askConfirm({
+  title = "Confirm Action",
+  message = "Are you sure?",
+  confirmText = "Confirm",
+  requireText = "", // e.g. "DELETE"
+  variant = "danger", // "danger" | "warning"
+} = {}) {
+  return new Promise((resolve) => {
+    confirmTitle.textContent = title;
+    confirmMessage.textContent = message;
+    confirmOkBtn.textContent = confirmText;
+
+    confirmOkBtn.classList.toggle("is-warning", variant === "warning");
+
+    if (requireText) {
+      confirmInput.classList.remove("hidden");
+      confirmInput.value = "";
+      confirmInput.placeholder = `Type ${requireText} to confirm`;
+      confirmOkBtn.disabled = true;
+    } else {
+      confirmInput.classList.add("hidden");
+      confirmInput.value = "";
+      confirmOkBtn.disabled = false;
+    }
+
+    const cleanup = (result) => {
+      confirmModal.classList.add("hidden");
+      confirmOkBtn.removeEventListener("click", onOk);
+      confirmCancelBtn.removeEventListener("click", onCancel);
+      closeConfirmModal.removeEventListener("click", onCancel);
+      confirmModal.removeEventListener("click", onBackdrop);
+      confirmInput.removeEventListener("input", onInput);
+      confirmInput.removeEventListener("keydown", onKeydown);
+      resolve(result);
+    };
+
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => {
+      if (e.target === confirmModal) cleanup(false);
+    };
+    const onInput = () => {
+      confirmOkBtn.disabled = confirmInput.value.trim() !== requireText;
+    };
+    const onKeydown = (e) => {
+      if (e.key === "Enter" && !confirmOkBtn.disabled) cleanup(true);
+      if (e.key === "Escape") cleanup(false);
+    };
+
+    confirmOkBtn.addEventListener("click", onOk);
+    confirmCancelBtn.addEventListener("click", onCancel);
+    closeConfirmModal.addEventListener("click", onCancel);
+    confirmModal.addEventListener("click", onBackdrop);
+    confirmInput.addEventListener("input", onInput);
+    confirmInput.addEventListener("keydown", onKeydown);
+
+    confirmModal.classList.remove("hidden");
+    if (requireText) confirmInput.focus();
+  });
+}
+
 // --- Inspect Modal ---
+function createCardElement(card, { locked = false, count = 0, eager = false } = {}) {
+  const div = document.createElement("div");
+  div.className = `card rarity-${card.rarity}${locked ? " locked" : ""}`;
+  const loadingAttr = eager ? "eager" : "lazy";
+  div.innerHTML = `
+    <div class="card-img-wrap">
+      <img src="${card.img}" alt="${card.name || ""}" loading="${loadingAttr}" decoding="async" />
+      ${count > 0 ? `<div class="count-badge">x${count}</div>` : ""}
+    </div>
+    <div class="card-name">${locked ? "???" : card.name}</div>
+    <div class="card-rarity">${card.rarity}</div>
+  `;
+  return div;
+}
+
 function openCardInspect(card, { locked = false, count = 0 } = {}) {
   if (!cardInspectModal || !inspectCardSlot) return;
   inspectCardSlot.innerHTML = "";
   inspectCardSlot.dataset.inspectRarity = card.rarity;
-  inspectCardSlot.appendChild(createCardElement(card, { locked, count }));
+  inspectCardSlot.appendChild(createCardElement(card, { locked, count, eager: true }));
 
   if (inspectMeta) {
     inspectMeta.textContent = locked
@@ -356,6 +443,14 @@ function showCodeMessage(text, type = "error") {
   else codeMessage.style.color = "#ff7b72";
 }
 
+function showAccountActionMessage(text, type = "error") {
+  if (!accountActionMessage) return;
+  accountActionMessage.textContent = text;
+  if (type === "success") accountActionMessage.style.color = "#3fb950";
+  else if (type === "info") accountActionMessage.style.color = "#e3b341";
+  else accountActionMessage.style.color = "#ff7b72";
+}
+
 function toFakeEmail(username) {
   const clean = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
   return `${clean}@touzai.app`;
@@ -369,6 +464,7 @@ function padPassword(password) {
 settingsBtn.addEventListener("click", () => {
   syncSettingsUI();
   showCodeMessage("", "error");
+  showAccountActionMessage("", "error");
   settingsModal.classList.remove("hidden");
 });
 closeSettingsModal.addEventListener("click", () => settingsModal.classList.add("hidden"));
@@ -477,15 +573,15 @@ function startPackTimerLoop() {
 
 async function saveState() {
   const { totalPulls, luckPct } = computeLuckStats();
-const payload = {
-  collection,
-  packCount,
-  lastPackTime,
-  redeemedCodes,
-  username: currentUser ? currentUser.email.replace("@touzai.app", "") : "",
-  luckScore: luckPct,
-  totalPulls,
-};
+  const payload = {
+    collection,
+    packCount,
+    lastPackTime,
+    redeemedCodes,
+    username: currentUser ? currentUser.email.replace("@touzai.app", "") : "",
+    luckScore: luckPct,
+    totalPulls,
+  };
 
   if (currentUser) {
     try {
@@ -505,7 +601,7 @@ function redeemPromoCode() {
   const code = codeInput.value.trim().toUpperCase();
   if (!code) return showCodeMessage("Please enter a code.", "error");
 
-  const a = "TEST"; // Change this to whatever code you want
+  const a = "TEST";
   if (code === a) {
     devMenuUnlocked = true;
     if (devMenuSection) devMenuSection.classList.remove("hidden");
@@ -635,6 +731,7 @@ function renderOddsModal() {
 
       let cardsHtml = "";
       if (pct < 1) {
+        // intentionally hidden below 1%
       } else if (tierCards.length) {
         cardsHtml = tierCards
           .map((c) => {
@@ -646,7 +743,7 @@ function renderOddsModal() {
             const label = c.name || c.id;
             return `
               <button class="odds-card-chip" type="button" data-card-id="${c.id}" title="${label}">
-                <img class="odds-card-thumb" src="${c.img}" alt="${label}" loading="lazy" />
+                <img class="odds-card-thumb" src="${c.img}" alt="${label}" loading="lazy" decoding="async" />
                 <span class="odds-card-name">${label}${boostBadge}</span>
               </button>
             `;
@@ -713,20 +810,6 @@ function triggerFlash() {
   flashOverlay.classList.add("flash");
 }
 
-function createCardElement(card, { locked = false, count = 0 } = {}) {
-  const div = document.createElement("div");
-  div.className = `card rarity-${card.rarity}${locked ? " locked" : ""}`;
-  div.innerHTML = `
-    <div class="card-img-wrap">
-      <img src="${card.img}" alt="${card.name || ""}" />
-      ${count > 0 ? `<div class="count-badge">x${count}</div>` : ""}
-    </div>
-    <div class="card-name">${locked ? "???" : card.name}</div>
-    <div class="card-rarity">${card.rarity}</div>
-  `;
-  return div;
-}
-
 function syncRepeatButtons() {
   syncPackTimer();
   const is10Pack = lastOpenBatchSize === 10;
@@ -780,7 +863,7 @@ function showCurrentRevealCard() {
   }
 
   revealCardSlot.innerHTML = "";
-  revealCardSlot.appendChild(createCardElement(card));
+  revealCardSlot.appendChild(createCardElement(card, { eager: true }));
 
   const isLast = revealIndex === revealQueue.length - 1;
   const isStandaloneSingleReveal = isLast && !onRevealComplete && lastOpenBatchSize === 1;
@@ -851,7 +934,7 @@ function showBatchSummary(pulledCards, titleText = "10-Pack Results") {
     batchGrid.appendChild(elCard);
   });
 
- if (batchAgainBtn) {
+  if (batchAgainBtn) {
     batchAgainBtn.classList.remove("hidden");
     syncRepeatButtons();
   }
@@ -897,6 +980,7 @@ batchAgainBtn?.addEventListener("click", (e) => {
   if (is10Pack) open10Packs();
   else openPack();
 });
+
 function rollCardsAndApply(count) {
   const pulled = [];
   const toAnimate = [];
@@ -1039,6 +1123,7 @@ binderGrid.addEventListener("click", (e) => {
   const count = collection[card.id] || 0;
   openCardInspect(card, { locked: count === 0, count });
 });
+
 function computeLuckStats() {
   const counts = { common: 0, rare: 0, epic: 0, legendary: 0, mythical: 0, secret: 0 };
   let totalPulls = 0;
@@ -1100,7 +1185,7 @@ function renderLuckTracker() {
   if (totalPulls === 0) {
     luckWheel.style.background = "#21262d";
     luckScoreValue.textContent = "—";
-     if (luckThermoFill) luckThermoFill.style.width = "0%";
+    if (luckThermoFill) luckThermoFill.style.width = "0%";
     if (luckThermoMarker) luckThermoMarker.style.left = "0%";
     if (luckThermoValue) luckThermoValue.textContent = "—";
   } else {
@@ -1117,30 +1202,7 @@ function renderLuckTracker() {
     luckWheel.style.background =
       stops.length > 0 ? `conic-gradient(${stops.join(", ")})` : "#21262d";
 
-    const tierWeights = {
-      common: 0,
-      rare: 1,
-      epic: 3,
-      legendary: 10,
-      mythical: 40,
-      secret: 150,
-    };
-
-    const totalRateWeight = RARITY_RATES.reduce((sum, t) => sum + t.weight, 0) || 1;
-    let actualScore = 0;
-    let expectedScore = 0;
-
-    RARITY_RATES.forEach((tier) => {
-      const r = tier.rarity;
-      const w = tierWeights[r] ?? 0;
-      const p = tier.weight / totalRateWeight;
-      actualScore += (counts[r] || 0) * w;
-      expectedScore += totalPulls * p * w;
-    });
-
-    const rawLuckPct =
-      expectedScore > 0 ? Math.round((actualScore / expectedScore) * 100) : 100;
-    const luckPct = Math.min(500, rawLuckPct);
+    const { luckPct } = computeLuckStats();
     const thermoPos = Math.min(100, (luckPct / 500) * 100);
 
     const getLuckLabel = (pct) => {
@@ -1156,6 +1218,7 @@ function renderLuckTracker() {
     if (luckThermoMarker) luckThermoMarker.style.left = `${thermoPos}%`;
     if (luckThermoValue) luckThermoValue.textContent = `${getLuckLabel(luckPct)} (${luckPct}%)`;
   }
+
   luckStats.innerHTML = "";
   visibleOrder.forEach((rarity) => {
     const actualPct = totalPulls > 0 ? (counts[rarity] / totalPulls) * 100 : 0;
@@ -1175,7 +1238,60 @@ function renderLuckTracker() {
     `;
     luckStats.appendChild(row);
   });
-  async function renderLeaderboard() {
+}
+
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[m]));
+
+function buildPullRatioThermostat(userCollection = {}) {
+  const order = ["common", "rare", "epic", "legendary", "mythical", "secret"];
+  const counts = { common: 0, rare: 0, epic: 0, legendary: 0, mythical: 0, secret: 0 };
+  let total = 0;
+
+  allCards.forEach((card) => {
+    const qty = Number(userCollection?.[card.id]) || 0;
+    if (qty > 0 && counts[card.rarity] !== undefined) {
+      counts[card.rarity] += qty;
+      total += qty;
+    }
+  });
+
+  if (total === 0) {
+    return `<div class="lb-thermo-wrap"><div class="lb-thermo-bar"></div><div class="lb-thermo-legend">No pulls yet</div></div>`;
+  }
+
+  const segments = order
+    .filter((r) => counts[r] > 0)
+    .map((r) => {
+      const pct = (counts[r] / total) * 100;
+      return `<div class="lb-thermo-seg" style="width:${pct.toFixed(2)}%;background:${RARITY_COLORS[r]};" title="${r}: ${pct.toFixed(1)}%"></div>`;
+    })
+    .join("");
+
+  const legend = order
+    .filter((r) => counts[r] > 0 && r !== "common")
+    .map((r) => {
+      const pct = (counts[r] / total) * 100;
+      const label = pct < 0.1 ? pct.toFixed(2) : pct.toFixed(1);
+      return `<span class="lb-thermo-item"><i class="lb-thermo-dot" style="background:${RARITY_COLORS[r]};"></i>${r.slice(0, 1).toUpperCase()} ${label}%</span>`;
+    })
+    .join("");
+
+  return `
+    <div class="lb-thermo-wrap">
+      <div class="lb-thermo-bar">${segments}</div>
+      <div class="lb-thermo-legend">${legend || `<span class="lb-thermo-item"><i class="lb-thermo-dot" style="background:${RARITY_COLORS.common};"></i>Common 100%</span>`}</div>
+    </div>
+  `;
+}
+
+async function renderLeaderboard() {
   if (!leaderboardList) return;
   leaderboardList.innerHTML = `<p class="modal-sub">Loading leaderboard...</p>`;
 
@@ -1200,16 +1316,23 @@ function renderLuckTracker() {
       const score = typeof data.luckScore === "number" ? data.luckScore : 0;
       const pulls = typeof data.totalPulls === "number" ? data.totalPulls : 0;
 
+      const rankClass = rank <= 3 ? ` rank-${rank}` : "";
+      const meClass = currentUser && docSnap.id === currentUser.uid ? " lb-me" : "";
+      const thermostatHtml = buildPullRatioThermostat(data.collection);
+
       const row = document.createElement("div");
-      row.className = `lb-row${currentUser && docSnap.id === currentUser.uid ? " lb-me" : ""}`;
+      row.className = `lb-row${rankClass}${meClass}`;
       row.innerHTML = `
         <div class="lb-left">
           <span class="lb-rank">#${rank}</span>
-          <span class="lb-name">${name}</span>
+          <div class="lb-user-col">
+            <span class="lb-name">${escapeHtml(name)}</span>
+            ${thermostatHtml}
+          </div>
         </div>
         <div class="lb-right">
-          <span class="lb-pulls">${pulls} cards</span>
           <strong class="lb-score">${score}%</strong>
+          <span class="lb-pulls">${pulls} cards</span>
         </div>
       `;
       leaderboardList.appendChild(row);
@@ -1217,11 +1340,9 @@ function renderLuckTracker() {
     });
   } catch (err) {
     console.error("Leaderboard load error:", err);
-    leaderboardList.innerHTML = `<p class="modal-sub" style="color:#ff7b72;">Failed to load leaderboard.</p>`;
+    leaderboardList.innerHTML = `<p class="modal-sub" style="color:#ff7b72;">Failed to load leaderboard (${err.code || err.message}).</p>`;
   }
 }
-}
-
 
 // --- Auth & Init ---
 signupBtn.addEventListener("click", async () => {
@@ -1279,7 +1400,8 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
 
   if (user) {
-    cornerUsername.textContent = user.email.replace("@touzai.app", "");
+    const username = user.email.replace("@touzai.app", "");
+    cornerUsername.textContent = username;
     guestBadge.classList.add("hidden");
     userBadge.classList.remove("hidden");
 
@@ -1297,7 +1419,11 @@ onAuthStateChanged(auth, async (user) => {
         packCount = MAX_TIMER_PACKS;
         lastPackTime = Date.now();
         redeemedCodes = [];
-        await setDoc(userRef, { collection, packCount, lastPackTime, redeemedCodes }, { merge: true });
+        await setDoc(
+          userRef,
+          { username, luckScore: 0, totalPulls: 0, collection, packCount, lastPackTime, redeemedCodes },
+          { merge: true }
+        );
       }
     } catch (err) {
       console.error("Firestore load error:", err);
@@ -1311,6 +1437,108 @@ onAuthStateChanged(auth, async (user) => {
 
   updatePackTimerUI();
   renderBinder();
+});
+
+resetAccountBtn?.addEventListener("click", async () => {
+  const label = currentUser ? "your account" : "your guest progress";
+  const ok = await askConfirm({
+    title: "Reset Account Progress?",
+    message: `This will clear all cards, redeemed codes, and reset packs to ${MAX_TIMER_PACKS} for ${label}.`,
+    confirmText: "Reset",
+    variant: "warning",
+  });
+  if (!ok) return;
+
+  collection = {};
+  packCount = MAX_TIMER_PACKS;
+  lastPackTime = Date.now();
+  redeemedCodes = [];
+
+  await saveState();
+  updatePackTimerUI();
+  renderBinder();
+  renderLuckTracker();
+  showAccountActionMessage("Account progress has been reset.", "success");
+});
+
+deleteAccountBtn?.addEventListener("click", async () => {
+  if (!currentUser) {
+    const ok = await askConfirm({
+      title: "Clear Guest Data?",
+      message: "No account is logged in. Clear all local guest cards and progress instead?",
+      confirmText: "Clear Data",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(PACK_STATE_KEY);
+    collection = {};
+    packCount = MAX_TIMER_PACKS;
+    lastPackTime = Date.now();
+    redeemedCodes = [];
+    updatePackTimerUI();
+    renderBinder();
+    renderLuckTracker();
+    showAccountActionMessage("Local guest data cleared.", "success");
+    return;
+  }
+
+  const username = currentUser.email.replace("@touzai.app", "");
+  const ok = await askConfirm({
+    title: "Delete Account Permanently?",
+    message: `This will permanently delete "${username}" and all saved cards from the server. This cannot be undone.`,
+    confirmText: "Delete Account",
+    requireText: "DELETE",
+    variant: "danger",
+  });
+  if (!ok) return;
+
+  showAccountActionMessage("Deleting account...", "info");
+  try {
+    const uid = currentUser.uid;
+    const userToDelete = currentUser;
+
+    await deleteDoc(doc(db, "users", uid));
+    await deleteUser(userToDelete);
+
+    collection = {};
+    packCount = MAX_TIMER_PACKS;
+    lastPackTime = Date.now();
+    redeemedCodes = [];
+    updatePackTimerUI();
+    renderBinder();
+    renderLuckTracker();
+
+    showAccountActionMessage("Account deleted.", "success");
+    setTimeout(() => settingsModal.classList.add("hidden"), 700);
+  } catch (err) {
+    console.error("Delete account error:", err);
+    if (err.code === "auth/requires-recent-login") {
+      showAccountActionMessage(
+        "For security, please sign out and log back in before deleting your account.",
+        "error"
+      );
+    } else {
+      showAccountActionMessage(`Failed to delete account: ${err.code || err.message}`, "error");
+    }
+  }
+});
+
+devRemoveAllBtn?.addEventListener("click", async () => {
+  if (!devMenuUnlocked) return;
+  const ok = await askConfirm({
+    title: "Remove All Cards?",
+    message: "This will clear every card in your current collection.",
+    confirmText: "Remove All",
+    variant: "danger",
+  });
+  if (!ok) return;
+
+  collection = {};
+  renderBinder();
+  renderLuckTracker();
+  saveState();
 });
 
 async function init() {
@@ -1337,14 +1565,14 @@ packWrapper.addEventListener("click", openPack);
 devAdd100PacksBtn?.addEventListener("click", () => {
   if (!devMenuUnlocked) return;
   packCount += 100;
-  updatePackUI();
+  updatePackTimerUI();
   saveState();
 });
 
 devAdd1000PacksBtn?.addEventListener("click", () => {
   if (!devMenuUnlocked) return;
   packCount += 1000;
-  updatePackUI();
+  updatePackTimerUI();
   saveState();
 });
 
@@ -1358,17 +1586,9 @@ devUnlockAllBtn?.addEventListener("click", () => {
   saveState();
 });
 
-devRemoveAllBtn?.addEventListener("click", () => {
-  if (!devMenuUnlocked) return;
-  if (!confirm("Remove ALL cards from your collection?")) return;
-  collection = {};
-  renderBinder();
-  renderLuckTracker();
-  saveState();
-});
-
 devLockBtn?.addEventListener("click", () => {
   devMenuUnlocked = false;
   if (devMenuSection) devMenuSection.classList.add("hidden");
 });
+
 init();
