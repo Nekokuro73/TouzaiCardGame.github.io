@@ -644,6 +644,7 @@ function showView(view) {
   navLuckBtn?.classList.toggle("active", isLuck);
   navLeaderboardBtn?.classList.toggle("active", isLb);
 
+  if (isBinder && binderDirty) renderBinder(true);
   if (isLuck) renderLuckTracker();
   if (isLb) renderLeaderboard();
 }
@@ -1090,18 +1091,37 @@ function open10Packs() {
 }
 
 // --- Binder & Luck Tracker ---
-function renderBinder() {
-  binderGrid.innerHTML = "";
+let binderDirty = true;
+
+function updateBinderCounts() {
   let ownedUnique = 0;
   let visibleTotal = 0;
 
   allCards.forEach((card) => {
     const count = collection[card.id] || 0;
-    const isUnownedSecret = card.rarity === "secret" && count === 0;
-    if (isUnownedSecret) return;
-
+    if (card.rarity === "secret" && count === 0) return;
     visibleTotal++;
     if (count > 0) ownedUnique++;
+  });
+
+  ownedCountEl.textContent = ownedUnique;
+  totalCountEl.textContent = visibleTotal;
+}
+
+function renderBinder(force = false) {
+  updateBinderCounts();
+
+  // Skip building all 101 <img> cards if the Binder tab is hidden
+  if (!force && binderView?.classList.contains("hidden")) {
+    binderDirty = true;
+    return;
+  }
+
+  binderGrid.innerHTML = "";
+  allCards.forEach((card) => {
+    const count = collection[card.id] || 0;
+    const isUnownedSecret = card.rarity === "secret" && count === 0;
+    if (isUnownedSecret) return;
 
     const locked = count === 0;
     const elCard = createCardElement(card, { locked, count });
@@ -1109,8 +1129,7 @@ function renderBinder() {
     binderGrid.appendChild(elCard);
   });
 
-  ownedCountEl.textContent = ownedUnique;
-  totalCountEl.textContent = visibleTotal;
+  binderDirty = false;
 }
 
 binderGrid.addEventListener("click", (e) => {
