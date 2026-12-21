@@ -208,6 +208,9 @@ const luckThermoFill = document.getElementById("luckThermoFill");
 const luckThermoMarker = document.getElementById("luckThermoMarker");
 const luckThermoValue = document.getElementById("luckThermoValue");
 
+//in god we belive that if and else statement is all we need
+const binderFilterBar = document.getElementById("binderFilterBar");
+const binderSecretFilterBtn = document.getElementById("binderSecretFilterBtn");
 const packSelector = document.getElementById("packSelector");
 const packTopImg = document.querySelector(".pack-top");
 const packBottomImg = document.querySelector(".pack-bottom");
@@ -1092,6 +1095,25 @@ function open10Packs() {
 
 // --- Binder & Luck Tracker ---
 let binderDirty = true;
+let binderRarityFilter = "all";
+
+function hasOwnedSecret() {
+  return allCards.some((card) => card.rarity === "secret" && (collection[card.id] || 0) > 0);
+}
+
+function updateBinderFilterUI() {
+  const ownsSecret = hasOwnedSecret();
+  if (binderSecretFilterBtn) {
+    binderSecretFilterBtn.classList.toggle("hidden", !ownsSecret);
+  }
+  // If user loses/resets their secret card while viewing Secret filter, bounce back to All
+  if (!ownsSecret && binderRarityFilter === "secret") {
+    binderRarityFilter = "all";
+  }
+  binderFilterBar?.querySelectorAll(".filter-chip").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.rarity === binderRarityFilter);
+  });
+}
 
 function updateBinderCounts() {
   let ownedUnique = 0;
@@ -1110,8 +1132,8 @@ function updateBinderCounts() {
 
 function renderBinder(force = false) {
   updateBinderCounts();
+  updateBinderFilterUI();
 
-  // Skip building all 101 <img> cards if the Binder tab is hidden
   if (!force && binderView?.classList.contains("hidden")) {
     binderDirty = true;
     return;
@@ -1123,6 +1145,8 @@ function renderBinder(force = false) {
     const isUnownedSecret = card.rarity === "secret" && count === 0;
     if (isUnownedSecret) return;
 
+    if (binderRarityFilter !== "all" && card.rarity !== binderRarityFilter) return;
+
     const locked = count === 0;
     const elCard = createCardElement(card, { locked, count });
     elCard.dataset.cardId = card.id;
@@ -1131,6 +1155,14 @@ function renderBinder(force = false) {
 
   binderDirty = false;
 }
+
+binderFilterBar?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".filter-chip");
+  if (!btn || !binderFilterBar.contains(btn)) return;
+
+  binderRarityFilter = btn.dataset.rarity || "all";
+  renderBinder(true);
+});
 
 binderGrid.addEventListener("click", (e) => {
   const cardEl = e.target.closest(".card");
