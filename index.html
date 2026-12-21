@@ -78,6 +78,36 @@
         </div>
       </div>
 
+      <div class="settings-section danger-zone">
+        <div class="settings-section-title danger-title">Account Management</div>
+        <div class="modal-actions">
+          <button id="resetAccountBtn" class="warning-btn" type="button">Reset Account</button>
+          <button id="deleteAccountBtn" class="danger-btn" type="button">Delete Account</button>
+        </div>
+        <p id="accountActionMessage" class="code-message"></p>
+      </div>
+      <!-- Custom Confirmation Modal -->
+  <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box confirm-modal-box">
+      <button id="closeConfirmModal" class="modal-close" aria-label="Close">×</button>
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmMessage" class="modal-sub"></p>
+
+      <input
+        type="text"
+        id="confirmInput"
+        class="hidden"
+        placeholder="Type DELETE to confirm"
+        autocomplete="off"
+      />
+
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="secondary" type="button">Cancel</button>
+        <button id="confirmOkBtn" class="danger-btn" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
       <div id="devMenuSection" class="settings-section hidden">
   <div class="settings-section-title" style="color:#ff7b72;">Dev Menu (Session Only)</div>
   <div class="modal-actions">
