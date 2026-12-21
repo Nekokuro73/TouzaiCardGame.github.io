@@ -301,6 +301,15 @@
 
     <section id="binderView" class="view-section hidden">
       <h2>Your Binder</h2>
+      <div id="binderFilterBar" class="binder-filter-bar" aria-label="Filter binder by rarity">
+        <button class="filter-chip active" type="button" data-rarity="all">All</button>
+        <button class="filter-chip tier-common" type="button" data-rarity="common">Common</button>
+        <button class="filter-chip tier-rare" type="button" data-rarity="rare">Rare</button>
+        <button class="filter-chip tier-epic" type="button" data-rarity="epic">Epic</button>
+        <button class="filter-chip tier-legendary" type="button" data-rarity="legendary">Legendary</button>
+        <button class="filter-chip tier-mythical" type="button" data-rarity="mythical">Mythical</button>
+        <button id="binderSecretFilterBtn" class="filter-chip tier-secret hidden" type="button" data-rarity="secret">Secret</button>
+      </div>
       <div id="binderGrid" class="card-grid"></div>
     </section>
     <section id="leaderboardView" class="view-section hidden">
